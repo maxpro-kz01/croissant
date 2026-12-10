@@ -336,6 +336,16 @@ describe('смены, касса, отчёты', () => {
     expect((await c.http.get('/api/admin/shifts/current').set(auth(c.staffToken))).body).toBeNull();
   });
 
+  it('заказ, пришедший при закрытой смене, попадает в следующую смену и виден в её списке', async () => {
+    const cro = await item('Круассан классический');
+    const o = await c.http.post('/api/orders').send({ type: 'pickup', phone: '87011234567', payment_method: 'cash', items: [{ item_id: cro.id, qty: 1 }] }).expect(201);
+    const opened = await c.http.post('/api/admin/shifts/open').set(auth(c.staffToken)).send({ opening_cash: 0 }).expect(201);
+    const nums = opened.body.orders.map((x: { number: number }) => x.number);
+    expect(nums).toContain(o.body.number);
+    expect(opened.body.unpaid_sum).toBeGreaterThanOrEqual(cro.price);
+    await c.http.post('/api/admin/shifts/close').set(auth(c.staffToken)).send({ closing_cash: 0 }).expect(200);
+  });
+
   it('отчёт считает выручку без отменённых и отдаёт CSV', async () => {
     const before = await c.http.get('/api/admin/reports').set(auth(c.adminToken)).expect(200);
     expect(before.body.orders).toBeGreaterThan(0);

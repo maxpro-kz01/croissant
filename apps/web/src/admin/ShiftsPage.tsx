@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { api } from '../api';
 import { money } from '../i18n';
-import { PAY_RU, errMsg, fmtDateTime, useLoad } from './useStream';
+import { PAYST_RU, PAY_RU, TYPE_RU, errMsg, fmtDateTime, fmtTime, useLoad, useStream } from './useStream';
+import { useCallback } from 'react';
 
 interface Summary {
   shift: { id: number; opened_at: string; opening_cash: number };
@@ -10,8 +11,23 @@ interface Summary {
   orders_count: number;
   cash_entries: { id: number; kind: 'in' | 'out'; amount: number; note: string }[];
   expected_cash: number;
+  unpaid_sum: number;
+  orders: ShiftOrder[];
   difference?: number;
 }
+interface ShiftOrder {
+  id: number;
+  number: number;
+  type: keyof typeof TYPE_RU;
+  status: string;
+  payment_method: keyof typeof PAY_RU;
+  payment_status: keyof typeof PAYST_RU;
+  total: number;
+  created_at: string;
+  table_number: number | null;
+  items: { name: string; qty: number }[];
+}
+const ST_RU: Record<string, string> = { new: 'новый', preparing: 'готовится', ready: 'готов', done: 'выдан', cancelled: 'отменён' };
 interface ShiftRow {
   id: number;
   opened_at: string;
@@ -33,6 +49,9 @@ export function ShiftsPage() {
   const [entryNote, setEntryNote] = useState('');
   const [error, setError] = useState('');
   const [closed, setClosed] = useState<Summary | null>(null);
+  // Новые заказы и смена статусов сразу видны в смене.
+  const reloadCur = cur.reload;
+  useStream(useCallback(() => void reloadCur(), [reloadCur]));
 
   const run = async (fn: () => Promise<unknown>) => {
     setError('');
@@ -117,10 +136,66 @@ export function ShiftsPage() {
               <span>должно быть в кассе</span>
             </div>
             <div className="kpi">
+              <b>{money(s.unpaid_sum)}</b>
+              <span>ещё не оплачено</span>
+            </div>
+            <div className="kpi">
               <b>{fmtDateTime(s.shift.opened_at)}</b>
               <span>открыта</span>
             </div>
           </div>
+          {s.unpaid_sum > 0 && (
+            <p className="hint" style={{ margin: '0 0 12px' }}>
+              В «должно быть в кассе» входят только оплаченные наличные заказы. Когда гость заплатил, нажмите «Оплачен» у заказа ниже.
+            </p>
+          )}
+
+          <section className="panel">
+            <h2>Заказы смены</h2>
+            {s.orders.length === 0 && <p className="hint">Заказов пока нет</p>}
+            {s.orders.length > 0 && (
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>№</th>
+                    <th>Время</th>
+                    <th>Откуда</th>
+                    <th>Состав</th>
+                    <th>Статус</th>
+                    <th className="num">Сумма</th>
+                    <th>Оплата</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {s.orders.map((o) => (
+                    <tr key={o.id} style={o.status === 'cancelled' ? { opacity: 0.5 } : undefined}>
+                      <td>{o.number}</td>
+                      <td>{fmtTime(o.created_at)}</td>
+                      <td>
+                        {TYPE_RU[o.type]}
+                        {o.table_number != null && ` · стол ${o.table_number}`}
+                      </td>
+                      <td>{o.items.map((i) => `${i.qty}× ${i.name}`).join(', ')}</td>
+                      <td>{ST_RU[o.status] ?? o.status}</td>
+                      <td className="num">{money(o.total)}</td>
+                      <td>
+                        {o.payment_status === 'paid' || o.status === 'cancelled' ? (
+                          `${PAY_RU[o.payment_method]} · ${PAYST_RU[o.payment_status]}`
+                        ) : (
+                          <button
+                            className="btn btn--sm btn--sun"
+                            onClick={() => void run(() => api.patch(`/api/admin/orders/${o.id}/payment`, { payment_status: 'paid' }))}
+                          >
+                            Оплачен
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
 
           <section className="panel">
             <h2>По способам оплаты</h2>

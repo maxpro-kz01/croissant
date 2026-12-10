@@ -26,6 +26,19 @@ async function summarize(db: Db, shiftId: number) {
     )
   ).rows[0].sum as number;
   const entries = (await db.query('SELECT * FROM cash_entries WHERE shift_id = $1 ORDER BY id', [shiftId])).rows;
+  // Заказы смены целиком: чтобы в разделе «Смена» было видно, что именно пришло и что ещё не оплачено.
+  const orders = (
+    await db.query(
+      `SELECT o.id, o.number, o.type, o.status, o.payment_method, o.payment_status, o.total, o.created_at, t.number AS table_number,
+         COALESCE((SELECT json_agg(json_build_object('name', i.name, 'qty', i.qty) ORDER BY i.id) FROM order_items i WHERE i.order_id = o.id), '[]'::json) AS items
+       FROM orders o LEFT JOIN tables t ON t.id = o.table_id
+       WHERE o.shift_id = $1 ORDER BY o.created_at DESC`,
+      [shiftId],
+    )
+  ).rows;
+  const unpaid = orders
+    .filter((o) => o.status !== 'cancelled' && o.payment_status !== 'paid')
+    .reduce((s: number, o: { total: number }) => s + o.total, 0);
   const cashIn = entries.filter((e) => e.kind === 'in').reduce((s, e) => s + e.amount, 0);
   const cashOut = entries.filter((e) => e.kind === 'out').reduce((s, e) => s + e.amount, 0);
   return {
@@ -34,6 +47,8 @@ async function summarize(db: Db, shiftId: number) {
     total_sales: sales.reduce((s, x) => s + x.sum, 0),
     orders_count: sales.reduce((s, x) => s + x.count, 0),
     cash_entries: entries,
+    orders,
+    unpaid_sum: unpaid,
     expected_cash: shift.opening_cash + cashSales + cashIn - cashOut,
   };
 }
@@ -56,6 +71,15 @@ export function shiftsRouter(db: Db) {
     const existing = (await db.query('SELECT id FROM shifts WHERE closed_at IS NULL LIMIT 1')).rows[0];
     if (existing) throw new HttpError(409, 'A shift is already open', 'shift_open');
     const row = (await db.query('INSERT INTO shifts(opened_by, opening_cash) VALUES ($1,$2) RETURNING id', [req.user!.id, b.opening_cash])).rows[0];
+    // Заказы, пришедшие, пока смена была закрыта (после прошлой смены, не раньше суток назад),
+    // иначе не попадают ни в одну смену. Забираем их в новую.
+    await db.query(
+      `UPDATE orders SET shift_id = $1
+       WHERE shift_id IS NULL AND status <> 'cancelled'
+         AND created_at > GREATEST(now() - interval '24 hours',
+               COALESCE((SELECT max(closed_at) FROM shifts WHERE id <> $1), 'epoch'::timestamptz))`,
+      [row.id],
+    );
     res.status(201).json(await summarize(db, row.id));
   });
 

@@ -45,7 +45,23 @@ export function HallPage() {
                 <ul>
                   {t.orders.map((o) => (
                     <li key={o.id}>
-                      №{o.number} · {ST_RU[o.status]} · {fmtTime(o.created_at)}
+                      <div className="tbl__ord">
+                        №{o.number} · {ST_RU[o.status]} · {fmtTime(o.created_at)}
+                      </div>
+                      <ul className="tbl__items">
+                        {o.items.map((i) => (
+                          <li key={i.id}>
+                            <span>
+                              {i.qty}× {i.name}
+                              {(i.modifiers.length > 0 || i.comment) && (
+                                <small> ({[...i.modifiers.map((m) => m.name), i.comment].filter(Boolean).join(', ')})</small>
+                              )}
+                            </span>
+                            <span>{money(i.unit_price * i.qty)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      {o.comment && <div className="tbl__note">💬 {o.comment}</div>}
                     </li>
                   ))}
                 </ul>
