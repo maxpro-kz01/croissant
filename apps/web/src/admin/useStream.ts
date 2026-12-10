@@ -70,5 +70,5 @@ export const fmtDateTime = (iso: string) =>
 export const todayStr = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Qyzylorda' }).format(new Date());
 
 export const TYPE_RU = { dine_in: 'В зале', delivery: 'Доставка', pickup: 'Самовывоз' } as const;
-export const PAY_RU = { cash: 'Наличные', card_terminal: 'Карта на месте', kaspi: 'Kaspi', online: 'Онлайн', halyk: 'Halyk (Народный)' } as const;
+export const PAY_RU = { cash: 'Наличные', card_terminal: 'Карта на месте', kaspi: 'Kaspi', online: 'Онлайн', halyk: 'Halyk (Народный)', none: 'Ещё не оплачено' } as const;
 export const PAYST_RU = { unpaid: 'Не оплачен', pending: 'Ждём оплату', paid: 'Оплачен', failed: 'Ошибка оплаты' } as const;

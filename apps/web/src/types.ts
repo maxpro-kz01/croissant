@@ -115,7 +115,8 @@ export interface AdminOrder {
   phone: string;
   address: { street?: string; house?: string; apt?: string; landmark?: string } | null;
   comment: string;
-  payment_method: PaymentMethod | 'halyk';
+  /** null — заказ со стола ещё не рассчитан, способ оплаты станет известен при закрытии стола */
+  payment_method: PaymentMethod | 'halyk' | null;
   payment_status: PaymentStatus;
   subtotal: number;
   delivery_fee: number;

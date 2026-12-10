@@ -136,6 +136,7 @@ function TableBill({
   onClose: () => void;
   onPaid: (total: number, method: string) => void;
 }) {
+  // Строка «Обслуживание» есть в счёте, только если процент включён в настройках.
   const [withService, setWithService] = useState(service.enabled);
   const [percent, setPercent] = useState(String(service.percent));
   const [paying, setPaying] = useState(false);
@@ -146,7 +147,7 @@ function TableBill({
   const pct = Math.min(50, Math.max(0, Number(percent.replace(',', '.')) || 0));
   const subtotal = table.orders.reduce((s, o) => s + o.subtotal, 0);
   // Как на сервере: процент считается по каждому заказу и округляется до тенге.
-  const fee = withService ? table.orders.reduce((s, o) => s + Math.round((o.subtotal * pct) / 100), 0) : 0;
+  const fee = service.enabled && withService ? table.orders.reduce((s, o) => s + Math.round((o.subtotal * pct) / 100), 0) : 0;
   const total = subtotal + fee;
   const lines = table.orders.flatMap((o) => o.items.map((i) => ({ ...i, key: `${o.id}-${i.id}` })));
   const notReady = table.orders.filter((o) => o.status !== 'done').length;
@@ -156,7 +157,7 @@ function TableBill({
     setBusy(true);
     setError('');
     try {
-      const r = await api.post<{ total: number }>(`/api/admin/hall/${table.id}/close`, { payment_method: method, service: withService, percent: pct });
+      const r = await api.post<{ total: number }>(`/api/admin/hall/${table.id}/close`, { payment_method: method, service: service.enabled && withService, percent: pct });
       onPaid(r.total, PAY_OPTIONS.find((p) => p.id === method)!.label);
     } catch (e) {
       setError(errMsg(e));
@@ -195,6 +196,7 @@ function TableBill({
             <span>Блюда и напитки</span>
             <span>{money(subtotal)}</span>
           </div>
+          {service.enabled && (
           <div className="bill__row bill__service">
             <label className="bill__check">
               <input type="checkbox" checked={withService} onChange={(e) => setWithService(e.target.checked)} />
@@ -212,6 +214,7 @@ function TableBill({
             </span>
             <span>{money(fee)}</span>
           </div>
+          )}
         </div>
         <div className="bill__total">
           <span>Итого к оплате</span>

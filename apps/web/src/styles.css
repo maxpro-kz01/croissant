@@ -1758,3 +1758,37 @@ button.item__plus:active {
   background: #fbf1f1;
   color: var(--berry, #6b0a0a);
 }
+
+/* Счётчик на карточке блюда: после «+» видно, сколько штук уже в заказе */
+.item__qty {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--berry, #6b0a0a);
+  color: #fff;
+  cursor: default;
+}
+.item__qty button {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.item__qty button:active {
+  background: rgba(255, 255, 255, 0.2);
+}
+.item__qty output {
+  min-width: 22px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 16px;
+}

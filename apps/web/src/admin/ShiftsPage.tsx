@@ -21,7 +21,7 @@ interface ShiftOrder {
   number: number;
   type: keyof typeof TYPE_RU;
   status: string;
-  payment_method: keyof typeof PAY_RU;
+  payment_method: keyof typeof PAY_RU | null;
   payment_status: keyof typeof PAYST_RU;
   total: number;
   created_at: string;
@@ -181,7 +181,7 @@ export function ShiftsPage() {
                       <td className="num">{money(o.total)}</td>
                       <td>
                         {o.payment_status === 'paid' || o.status === 'cancelled' ? (
-                          `${PAY_RU[o.payment_method]} · ${PAYST_RU[o.payment_status]}`
+                          `${PAY_RU[o.payment_method ?? 'none']} · ${PAYST_RU[o.payment_status]}`
                         ) : o.type === 'dine_in' ? (
                           <span className="hint">закрыть стол в «Зале»</span>
                         ) : (

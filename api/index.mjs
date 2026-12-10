@@ -62319,6 +62319,8 @@ var T = {
     landmark: "\u041E\u0440\u0438\u0435\u043D\u0442\u0438\u0440",
     comment: "\u041A\u043E\u043C\u043C\u0435\u043D\u0442\u0430\u0440\u0438\u0439",
     pay: "\u041E\u043F\u043B\u0430\u0442\u0430",
+    pay_later: "\u043F\u0440\u0438 \u0440\u0430\u0441\u0447\u0451\u0442\u0435 \u0437\u0430 \u0441\u0442\u043E\u043B\u043E\u043C",
+    halyk: "Halyk",
     cash: "\u041D\u0430\u043B\u0438\u0447\u043D\u044B\u043C\u0438",
     card_terminal: "\u041A\u0430\u0440\u0442\u043E\u0439 \u043D\u0430 \u043C\u0435\u0441\u0442\u0435",
     kaspi: "Kaspi",
@@ -62343,6 +62345,8 @@ var T = {
     landmark: "\u0411\u0430\u0493\u0434\u0430\u0440",
     comment: "\u041F\u0456\u043A\u0456\u0440",
     pay: "\u0422\u04E9\u043B\u0435\u043C",
+    pay_later: "\u04AF\u0441\u0442\u0435\u043B\u0434\u0435 \u0435\u0441\u0435\u043F \u0430\u0439\u044B\u0440\u044B\u0441\u049B\u0430\u043D\u0434\u0430",
+    halyk: "Halyk",
     cash: "\u049A\u043E\u043B\u043C\u0430-\u049B\u043E\u043B",
     card_terminal: "\u041A\u0430\u0440\u0442\u0430\u043C\u0435\u043D (\u043E\u0440\u043D\u044B\u043D\u0434\u0430)",
     kaspi: "Kaspi",
@@ -62370,7 +62374,7 @@ function buildWhatsAppText(o, lang = "ru") {
   lines.push("");
   if (o.deliveryFee > 0) lines.push(`${t.delivery_fee}: ${fmt(o.deliveryFee)}`);
   lines.push(`*${t.total}: ${fmt(o.total)}*`);
-  lines.push(`${t.pay}: ${t[o.paymentMethod]} (${t[o.paymentStatus] ?? o.paymentStatus})`);
+  lines.push(`${t.pay}: ${o.paymentMethod ? t[o.paymentMethod] : t.pay_later} (${t[o.paymentStatus] ?? o.paymentStatus})`);
   if (o.customerName) lines.push(`${t.name}: ${o.customerName}`);
   if (o.phone) lines.push(`${t.phone}: ${o.phone}`);
   if (o.type === "delivery" && o.address) {
@@ -62421,8 +62425,8 @@ async function createOrder(db2, hub, input2) {
   if (!isOpenNow(settings.hours)) {
     throw new HttpError(409, `Closed. Working hours ${settings.hours.open}\u2013${settings.hours.close}`, "closed");
   }
-  if (input2.type === "dine_in") input2 = { ...input2, payment_method: "cash" };
-  if (!settings.payments[input2.payment_method] && input2.type !== "dine_in") throw new HttpError(400, "Payment method is disabled", "payment_disabled");
+  const paymentMethod = input2.type === "dine_in" ? null : input2.payment_method;
+  if (paymentMethod && !settings.payments[paymentMethod]) throw new HttpError(400, "Payment method is disabled", "payment_disabled");
   let tableId = null;
   let tableNumber = null;
   if (input2.type === "dine_in") {
@@ -62502,7 +62506,7 @@ async function createOrder(db2, hub, input2) {
         input2.phone,
         input2.type === "delivery" ? JSON.stringify(input2.address) : null,
         input2.comment,
-        input2.payment_method,
+        paymentMethod,
         subtotal,
         deliveryFee,
         total,
@@ -62525,11 +62529,11 @@ async function createOrder(db2, hub, input2) {
     client.release();
   }
   let paymentUrl = null;
-  if (input2.payment_method === "online") {
+  if (paymentMethod === "online") {
     const session = await startOnlinePayment(db2, order.id, order.public_id, total, settings);
     paymentUrl = session.paymentUrl;
     order.payment_status = "pending";
-  } else if (input2.payment_method === "kaspi" && settings.kaspi_link) {
+  } else if (paymentMethod === "kaspi" && settings.kaspi_link) {
     paymentUrl = settings.kaspi_link;
   }
   const wa = {
@@ -64621,7 +64625,7 @@ async function build(db2, from, to) {
   const byDay = (await db2.query(`SELECT to_char((o.created_at AT TIME ZONE $3)::date,'YYYY-MM-DD') AS day,
       SUM(o.total)::int AS revenue, COUNT(*)::int AS orders ${base} GROUP BY 1 ORDER BY 1`, p)).rows;
   const byType = (await db2.query(`SELECT o.type, SUM(o.total)::int AS revenue, COUNT(*)::int AS orders ${base} GROUP BY o.type ORDER BY revenue DESC`, p)).rows;
-  const byPayment = (await db2.query(`SELECT o.payment_method, SUM(o.total)::int AS revenue, COUNT(*)::int AS orders ${base} GROUP BY o.payment_method ORDER BY revenue DESC`, p)).rows;
+  const byPayment = (await db2.query(`SELECT COALESCE(o.payment_method, 'none') AS payment_method, SUM(o.total)::int AS revenue, COUNT(*)::int AS orders ${base} GROUP BY 1 ORDER BY revenue DESC`, p)).rows;
   const topItems = (await db2.query(
     `SELECT i.name, SUM(i.qty)::int AS qty, SUM(i.qty * i.unit_price)::int AS revenue
        FROM order_items i JOIN orders o ON o.id = i.order_id

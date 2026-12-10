@@ -56,9 +56,9 @@ export async function createOrder(db: Db, hub: Hub, input: OrderInput) {
   if (!isOpenNow(settings.hours)) {
     throw new HttpError(409, `Closed. Working hours ${settings.hours.open}–${settings.hours.close}`, 'closed');
   }
-  // «К столу»: без онлайн-оплаты, платят в заведении
-  if (input.type === 'dine_in') input = { ...input, payment_method: 'cash' };
-  if (!settings.payments[input.payment_method] && input.type !== 'dine_in') throw new HttpError(400, 'Payment method is disabled', 'payment_disabled');
+  // «К столу»: способ оплаты неизвестен, пока стол не рассчитали в «Зале» — до этого он пустой (NULL).
+  const paymentMethod = input.type === 'dine_in' ? null : input.payment_method;
+  if (paymentMethod && !settings.payments[paymentMethod]) throw new HttpError(400, 'Payment method is disabled', 'payment_disabled');
 
   let tableId: number | null = null;
   let tableNumber: number | null = null;
@@ -153,7 +153,7 @@ export async function createOrder(db: Db, hub: Hub, input: OrderInput) {
           input.phone,
           input.type === 'delivery' ? JSON.stringify(input.address) : null,
           input.comment,
-          input.payment_method,
+          paymentMethod,
           subtotal,
           deliveryFee,
           total,
@@ -178,11 +178,11 @@ export async function createOrder(db: Db, hub: Hub, input: OrderInput) {
   }
 
   let paymentUrl: string | null = null;
-  if (input.payment_method === 'online') {
+  if (paymentMethod === 'online') {
     const session = await startOnlinePayment(db, order.id, order.public_id, total, settings);
     paymentUrl = session.paymentUrl;
     order.payment_status = 'pending';
-  } else if (input.payment_method === 'kaspi' && settings.kaspi_link) {
+  } else if (paymentMethod === 'kaspi' && settings.kaspi_link) {
     paymentUrl = settings.kaspi_link;
   }
 

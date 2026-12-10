@@ -153,12 +153,12 @@ export function BoardPage() {
                   <p className="ord__meta">
                     <b>{money(o.total)}</b>{' '}
                     {o.payment_status === 'paid' ? (
-                      <span className="paid-badge">✓ Оплачен · {PAY_RU[o.payment_method]}</span>
+                      <span className="paid-badge">✓ Оплачен · {PAY_RU[o.payment_method ?? 'none']}</span>
                     ) : o.type === 'dine_in' ? (
                       <span className="unpaid-badge">Не оплачен · расчёт в «Зале»</span>
                     ) : (
                       <span className="unpaid-badge">
-                        Не оплачен · {PAY_RU[o.payment_method]}
+                        Не оплачен · {PAY_RU[o.payment_method ?? 'none']}
                         {o.payment_status !== 'unpaid' && ` · ${PAYST_RU[o.payment_status]}`}
                       </span>
                     )}

@@ -359,6 +359,8 @@ describe('смены, касса, отчёты', () => {
     const id1 = (await c.db.query('SELECT id FROM orders WHERE public_id=$1', [o1.body.public_id])).rows[0].id;
     await c.http.patch(`/api/admin/orders/${id1}/status`).set(auth(c.staffToken)).send({ status: 'done' }).expect(200);
 
+    // до расчёта способ оплаты не выдумываем
+    expect((await c.db.query('SELECT payment_method FROM orders WHERE id=$1', [id1])).rows[0].payment_method).toBeNull();
     let hall = await c.http.get('/api/admin/hall').set(auth(c.staffToken)).expect(200);
     let t = hall.body.tables.find((x: any) => x.number === 5);
     expect(t.busy).toBe(true);
@@ -370,6 +372,7 @@ describe('смены, касса, отчёты', () => {
     expect(r.body.service).toBe(fee);
     expect(r.body.total).toBe(cro.price * 3 + fee);
 
+    expect((await c.db.query('SELECT payment_method FROM orders WHERE id=$1', [id1])).rows[0].payment_method).toBe('halyk');
     hall = await c.http.get('/api/admin/hall').set(auth(c.staffToken)).expect(200);
     t = hall.body.tables.find((x: any) => x.number === 5);
     expect(t.busy).toBe(false);

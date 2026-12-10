@@ -29,7 +29,7 @@ async function build(db: Db, from: string, to: string) {
     await db.query(`SELECT o.type, SUM(o.total)::int AS revenue, COUNT(*)::int AS orders ${base} GROUP BY o.type ORDER BY revenue DESC`, p)
   ).rows;
   const byPayment = (
-    await db.query(`SELECT o.payment_method, SUM(o.total)::int AS revenue, COUNT(*)::int AS orders ${base} GROUP BY o.payment_method ORDER BY revenue DESC`, p)
+    await db.query(`SELECT COALESCE(o.payment_method, 'none') AS payment_method, SUM(o.total)::int AS revenue, COUNT(*)::int AS orders ${base} GROUP BY 1 ORDER BY revenue DESC`, p)
   ).rows;
   const topItems = (
     await db.query(

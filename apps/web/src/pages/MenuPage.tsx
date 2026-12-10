@@ -220,7 +220,11 @@ function ItemCard({ item, onOpen }: { item: MenuItem; onOpen: (i: MenuItem) => v
   const t = useT();
   const lang = useApp((s) => s.lang);
   const addLine = useApp((s) => s.addLine);
-  const [added, setAdded] = useState(false);
+  const changeQty = useApp((s) => s.changeQty);
+  const cart = useApp((s) => s.cart);
+  // Сколько этого блюда уже в корзине (все варианты вместе) — показываем прямо на карточке.
+  const lines = cart.filter((l) => l.item_id === item.id);
+  const inCart = lines.reduce((n, l) => n + l.qty, 0);
 
   // «+» кладёт блюдо в корзину сразу, с вариантами по умолчанию. Шторку открываем,
   // только если без выбора гостя не обойтись (обязательная группа с несколькими вариантами).
@@ -242,8 +246,11 @@ function ItemCard({ item, onOpen }: { item: MenuItem; onOpen: (i: MenuItem) => v
       modifier_names_kk: picked.map((m) => m.name_kk || m.name_ru),
       comment: '',
     });
-    setAdded(true);
-    setTimeout(() => setAdded(false), 900);
+  };
+  const removeOne = (e: MouseEvent) => {
+    e.stopPropagation();
+    const last = lines[lines.length - 1];
+    if (last) changeQty(last.key, -1);
   };
 
   return (
@@ -265,10 +272,21 @@ function ItemCard({ item, onOpen }: { item: MenuItem; onOpen: (i: MenuItem) => v
         <div className="item__meta">
           <span className="price">{money(item.price)}</span>
           {!item.available && <span className="tag tag--berry">{t('item.unavailable')}</span>}
-          {item.available && (
-            <button type="button" className={`item__plus ${added ? 'item__plus--ok' : ''}`} aria-label={t('item.add')} onClick={quickAdd}>
-              {added ? '✓' : '+'}
+          {item.available && inCart === 0 && (
+            <button type="button" className="item__plus" aria-label={t('item.add')} onClick={quickAdd}>
+              +
             </button>
+          )}
+          {item.available && inCart > 0 && (
+            <div className="item__qty" role="group" aria-label={pick(lang, item, 'name')} onClick={(e) => e.stopPropagation()}>
+              <button type="button" aria-label="−" onClick={removeOne}>
+                −
+              </button>
+              <output aria-live="polite">{inCart}</output>
+              <button type="button" aria-label="+" onClick={quickAdd}>
+                +
+              </button>
+            </div>
           )}
         </div>
       </div>

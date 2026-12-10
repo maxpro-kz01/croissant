@@ -6,7 +6,7 @@ export interface WaOrder {
   phone: string;
   address?: { street?: string; house?: string; apt?: string; landmark?: string } | null;
   comment: string;
-  paymentMethod: 'cash' | 'card_terminal' | 'kaspi' | 'online';
+  paymentMethod: 'cash' | 'card_terminal' | 'kaspi' | 'online' | 'halyk' | null;
   paymentStatus: string;
   subtotal: number;
   deliveryFee: number;
@@ -28,6 +28,8 @@ const T = {
     landmark: 'Ориентир',
     comment: 'Комментарий',
     pay: 'Оплата',
+    pay_later: 'при расчёте за столом',
+    halyk: 'Halyk',
     cash: 'Наличными',
     card_terminal: 'Картой на месте',
     kaspi: 'Kaspi',
@@ -52,6 +54,8 @@ const T = {
     landmark: 'Бағдар',
     comment: 'Пікір',
     pay: 'Төлем',
+    pay_later: 'үстелде есеп айырысқанда',
+    halyk: 'Halyk',
     cash: 'Қолма-қол',
     card_terminal: 'Картамен (орнында)',
     kaspi: 'Kaspi',
@@ -82,7 +86,7 @@ export function buildWhatsAppText(o: WaOrder, lang: 'ru' | 'kk' = 'ru'): string 
   lines.push('');
   if (o.deliveryFee > 0) lines.push(`${t.delivery_fee}: ${fmt(o.deliveryFee)}`);
   lines.push(`*${t.total}: ${fmt(o.total)}*`);
-  lines.push(`${t.pay}: ${t[o.paymentMethod]} (${t[o.paymentStatus as 'paid' | 'unpaid' | 'pending' | 'failed'] ?? o.paymentStatus})`);
+  lines.push(`${t.pay}: ${o.paymentMethod ? t[o.paymentMethod] : t.pay_later} (${t[o.paymentStatus as 'paid' | 'unpaid' | 'pending' | 'failed'] ?? o.paymentStatus})`);
   if (o.customerName) lines.push(`${t.name}: ${o.customerName}`);
   if (o.phone) lines.push(`${t.phone}: ${o.phone}`);
   if (o.type === 'delivery' && o.address) {
