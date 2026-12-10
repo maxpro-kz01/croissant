@@ -382,6 +382,27 @@ describe('смены, касса, отчёты', () => {
     await c.http.post('/api/admin/shifts/close').set(auth(c.staffToken)).send({ closing_cash: 0 }).expect(200);
   });
 
+  it('стол, открытый до закрытия смены, при расчёте попадает в новую смену; выручка — только оплаченное', async () => {
+    const cro = await item('Круассан классический');
+    const code = await tableCode(6);
+    const tableId = (await c.db.query('SELECT id FROM tables WHERE number = 6')).rows[0].id;
+    await c.http.post('/api/admin/shifts/open').set(auth(c.staffToken)).send({ opening_cash: 0 }).expect(201);
+    await c.http.post('/api/orders').send({ type: 'dine_in', table_code: code, payment_method: 'cash', items: [{ item_id: cro.id, qty: 1 }] }).expect(201);
+    let cur = await c.http.get('/api/admin/shifts/current').set(auth(c.staffToken)).expect(200);
+    expect(cur.body.total_sales).toBe(0); // гость ещё не заплатил
+    expect(cur.body.unpaid_sum).toBe(cro.price);
+    expect(cur.body.open_tables).toBe(1);
+    await c.http.post('/api/admin/shifts/close').set(auth(c.staffToken)).send({ closing_cash: 0 }).expect(200);
+
+    const second = await c.http.post('/api/admin/shifts/open').set(auth(c.staffToken)).send({ opening_cash: 0 }).expect(201);
+    await c.http.post(`/api/admin/hall/${tableId}/close`).set(auth(c.staffToken)).send({ payment_method: 'cash', service: false, percent: 0 }).expect(200);
+    cur = await c.http.get('/api/admin/shifts/current').set(auth(c.staffToken)).expect(200);
+    expect(cur.body.shift.id).toBe(second.body.shift.id);
+    expect(cur.body.total_sales).toBe(cro.price);
+    expect(cur.body.expected_cash).toBe(cro.price);
+    await c.http.post('/api/admin/shifts/close').set(auth(c.staffToken)).send({ closing_cash: cro.price }).expect(200);
+  });
+
   it('отчёт считает выручку без отменённых и отдаёт CSV', async () => {
     const before = await c.http.get('/api/admin/reports').set(auth(c.adminToken)).expect(200);
     expect(before.body.orders).toBeGreaterThan(0);

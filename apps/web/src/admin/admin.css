@@ -607,3 +607,78 @@ button.tbl:disabled {
   background: #f2c94c;
   color: #3a2a00;
 }
+
+/* Доска: 4 колонки, отметка оплаты */
+.board {
+  grid-template-columns: repeat(4, minmax(240px, 1fr));
+}
+.paid-badge,
+.unpaid-badge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 13px;
+}
+.paid-badge {
+  background: #e3f4e8;
+  color: #1f6b37;
+}
+.unpaid-badge {
+  background: #fdecec;
+  color: #9b1c2c;
+}
+
+/* Таблицы на узком экране прокручиваются, а не вылезают за экран */
+.table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ——— Телефон и планшет ——— */
+@media (max-width: 1100px) {
+  .board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow-x: visible;
+  }
+}
+@media (max-width: 640px) {
+  .adm-main {
+    padding: 12px 10px;
+  }
+  .adm h1 {
+    font-size: 24px;
+  }
+  .board {
+    grid-template-columns: 1fr;
+  }
+  .hall {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .tbl {
+    padding: 10px;
+  }
+  .tbl__n {
+    font-size: 28px;
+  }
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .kpi b {
+    font-size: 20px;
+  }
+  .panel {
+    padding: 12px;
+  }
+  .toolbar .sel,
+  .toolbar input {
+    min-width: 0;
+    flex: 1 1 140px;
+  }
+  .ord__actions {
+    flex-wrap: wrap;
+  }
+}

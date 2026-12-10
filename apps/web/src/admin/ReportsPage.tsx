@@ -97,7 +97,7 @@ export function ReportsPage() {
           </div>
           <section className="panel">
             <h2>Что берут чаще всего</h2>
-            <table className="table">
+            <div className="table-wrap"><table className="table">
               <tbody>
                 {data.top_items.map((i) => (
                   <tr key={i.name}>
@@ -112,7 +112,7 @@ export function ReportsPage() {
                   </tr>
                 )}
               </tbody>
-            </table>
+            </table></div>
           </section>
         </>
       )}

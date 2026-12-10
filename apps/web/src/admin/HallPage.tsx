@@ -36,7 +36,9 @@ export function HallPage() {
     return () => clearInterval(id);
   }, [reload]);
 
-  const tables = data?.tables ?? [];
+  // Защита: если сервер вернул старый формат (просто список столов), всё равно показываем столы.
+  const tables: HallTable[] = Array.isArray(data) ? (data as HallTable[]) : (data?.tables ?? []);
+  const service = (!Array.isArray(data) && data?.service) || { enabled: false, percent: 10 };
   const busy = tables.filter((t) => t.busy).length;
   const current = tables.find((t) => t.id === openId && t.busy) ?? null;
 
@@ -55,7 +57,7 @@ export function HallPage() {
           Стол {paid.table} закрыт: {money(paid.total)}, {paid.method}. Оплата записана в смену.
         </p>
       )}
-      {data && tables.length === 0 && <p className="hint">Столов пока нет. Добавьте их в разделе «Столы и QR».</p>}
+      {data && tables.length === 0 && !error && <p className="hint">Столов пока нет. Добавьте их в разделе «Столы и QR».</p>}
       <div className="hall">
         {tables.map((t) => (
           <button
@@ -105,11 +107,11 @@ export function HallPage() {
         ))}
       </div>
 
-      {current && data && (
+      {current && (
         <TableBill
           key={current.id}
           table={current}
-          service={data.service}
+          service={service}
           onClose={() => setOpenId(null)}
           onPaid={(total, method) => {
             setOpenId(null);

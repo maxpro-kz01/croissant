@@ -14,7 +14,7 @@ async function summarize(db: Db, shiftId: number) {
   const sales = (
     await db.query(
       `SELECT payment_method, COALESCE(SUM(total),0)::int AS sum, COUNT(*)::int AS count
-       FROM orders WHERE shift_id = $1 AND status <> 'cancelled' GROUP BY payment_method`,
+       FROM orders WHERE shift_id = $1 AND status <> 'cancelled' AND payment_status = 'paid' GROUP BY payment_method`,
       [shiftId],
     )
   ).rows;
@@ -44,8 +44,10 @@ async function summarize(db: Db, shiftId: number) {
   return {
     shift,
     sales,
+    // Выручка — только то, что реально оплачено. Неоплаченное показываем отдельно (unpaid_sum).
     total_sales: sales.reduce((s, x) => s + x.sum, 0),
-    orders_count: sales.reduce((s, x) => s + x.count, 0),
+    orders_count: orders.filter((o) => o.status !== 'cancelled').length,
+    open_tables: new Set(orders.filter((o) => o.type === 'dine_in' && o.status !== 'cancelled' && o.payment_status !== 'paid').map((o) => o.table_number)).size,
     cash_entries: entries,
     orders,
     unpaid_sum: unpaid,

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
+import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 import { api, auth } from '../api';
 import './admin.css';
 import { BillPopup } from './BillPopup';
@@ -14,6 +15,7 @@ import { TablesPage } from './TablesPage';
 
 export default function AdminRoutes() {
   // undefined — ещё проверяем токен, null — не вошли
+  const { pathname } = useLocation();
   const [user, setUser] = useState<AdminUser | null | undefined>(auth.token ? undefined : null);
 
   useEffect(() => {
@@ -56,6 +58,8 @@ export default function AdminRoutes() {
         </button>
       </nav>
       <div className="adm-main">
+        {/* Ошибка одной страницы не ломает всю админку: при переходе в другой раздел она сбрасывается */}
+        <ErrorBoundary inline key={pathname}>
         <Routes>
           <Route index element={<BoardPage />} />
           <Route path="hall" element={<HallPage />} />
@@ -66,8 +70,11 @@ export default function AdminRoutes() {
           {isAdmin && <Route path="settings" element={<SettingsPage />} />}
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Routes>
+        </ErrorBoundary>
       </div>
-      <BillPopup />
+      <ErrorBoundary inline>
+        <BillPopup />
+      </ErrorBoundary>
     </div>
   );
 }

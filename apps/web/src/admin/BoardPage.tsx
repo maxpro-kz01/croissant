@@ -2,12 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { money } from '../i18n';
 import type { AdminOrder, OrderStatus, OrderType } from '../types';
-import { PAYST_RU, PAY_RU, TYPE_RU, errMsg, fmtTime, useLoad, useStream } from './useStream';
+import { PAYST_RU, PAY_RU, TYPE_RU, errMsg, fmtTime, todayStr, useLoad, useStream } from './useStream';
 
 const COLS: { status: OrderStatus; title: string }[] = [
   { status: 'new', title: 'Новые' },
   { status: 'preparing', title: 'Готовятся' },
   { status: 'ready', title: 'Готовы' },
+  { status: 'done', title: 'Выданы сегодня' },
 ];
 const NEXT: Record<string, { to: OrderStatus; label: string }> = {
   new: { to: 'preparing', label: 'Принять' },
@@ -33,7 +34,16 @@ function beep() {
 }
 
 export function BoardPage() {
-  const { data, reload, error } = useLoad<AdminOrder[]>('/api/admin/orders?status=active');
+  const active = useLoad<AdminOrder[]>('/api/admin/orders?status=active');
+  // Выданные за сегодня — чтобы было видно, что оплачено, а что ещё ждёт расчёта.
+  const doneToday = useLoad<AdminOrder[]>(`/api/admin/orders?status=done&date=${todayStr()}`);
+  const error = active.error || doneToday.error;
+  const reloadActive = active.reload;
+  const reloadDone = doneToday.reload;
+  const reload = useCallback(async () => {
+    await Promise.all([reloadActive(), reloadDone()]);
+  }, [reloadActive, reloadDone]);
+  const data = active.data && doneToday.data ? [...active.data, ...doneToday.data] : active.data;
   const [type, setType] = useState<'all' | OrderType>('all');
   const [sound, setSound] = useState(false);
   const [fresh, setFresh] = useState<Set<number>>(new Set());
@@ -141,8 +151,17 @@ export function BoardPage() {
                     </p>
                   )}
                   <p className="ord__meta">
-                    <b>{money(o.total)}</b> ·{' '}
-                    {o.type === 'dine_in' ? 'оплата при закрытии стола в «Зале»' : `${PAY_RU[o.payment_method]} · ${PAYST_RU[o.payment_status]}`}
+                    <b>{money(o.total)}</b>{' '}
+                    {o.payment_status === 'paid' ? (
+                      <span className="paid-badge">✓ Оплачен · {PAY_RU[o.payment_method]}</span>
+                    ) : o.type === 'dine_in' ? (
+                      <span className="unpaid-badge">Не оплачен · расчёт в «Зале»</span>
+                    ) : (
+                      <span className="unpaid-badge">
+                        Не оплачен · {PAY_RU[o.payment_method]}
+                        {o.payment_status !== 'unpaid' && ` · ${PAYST_RU[o.payment_status]}`}
+                      </span>
+                    )}
                   </p>
                   <div className="ord__actions">
                     {NEXT[o.status] && (
@@ -155,12 +174,14 @@ export function BoardPage() {
                         Оплачен
                       </button>
                     )}
+                    {o.status !== 'done' && (
                     <button
                       className="btn btn--sm btn--ghost"
                       onClick={() => confirm(`Отменить заказ №${o.number}?`) && act(() => api.patch(`/api/admin/orders/${o.id}/status`, { status: 'cancelled' }))}
                     >
                       Отменить
                     </button>
+                    )}
                   </div>
                 </article>
               ))}

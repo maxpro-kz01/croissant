@@ -338,7 +338,7 @@ export function adminOrdersRouter(db: Db, hub: Hub) {
         service += fee;
         await client.query(
           `UPDATE orders SET service_fee=$1, total=$2, payment_method=$3, payment_status='paid', status='done',
-             paid_at=now(), updated_at=now(), shift_id=COALESCE(shift_id, $4) WHERE id=$5`,
+             paid_at=now(), updated_at=now(), shift_id=COALESCE($4, shift_id) WHERE id=$5`,
           [fee, o.subtotal + o.delivery_fee + fee, b.payment_method, shift?.id ?? null, o.id],
         );
       }
@@ -364,8 +364,17 @@ export function adminOrdersRouter(db: Db, hub: Hub) {
 
   r.patch('/orders/:id/payment', async (req, res) => {
     const { payment_status } = parse(paymentStatusSchema, req.body);
+    // Деньги принадлежат той смене, в которую их приняли: оплаченный заказ переносим в открытую смену.
     const row = (
-      await db.query(`UPDATE orders SET payment_status=$1, updated_at=now() WHERE id=$2 RETURNING id, number, payment_status`, [payment_status, req.params.id])
+      await db.query(
+        `UPDATE orders SET payment_status=$1, updated_at=now(),
+           paid_at = CASE WHEN $1 = 'paid' THEN now() ELSE paid_at END,
+           shift_id = CASE WHEN $1 = 'paid'
+             THEN COALESCE((SELECT id FROM shifts WHERE closed_at IS NULL ORDER BY id DESC LIMIT 1), shift_id)
+             ELSE shift_id END
+         WHERE id=$2 RETURNING id, number, payment_status`,
+        [payment_status, req.params.id],
+      )
     ).rows[0];
     if (!row) throw new HttpError(404, 'Not found');
     hub.emit('order.updated', row);

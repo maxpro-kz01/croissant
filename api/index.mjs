@@ -61023,7 +61023,8 @@ var DEFAULT_SETTINGS = {
   delivery: { enabled: true, fee: 700, free_from: 8e3, min_order: 2e3 },
   pickup_enabled: true,
   payments: { cash: true, card_terminal: true, kaspi: true, online: true },
-  kaspi_link: ""
+  kaspi_link: "",
+  service: { enabled: true, percent: 10 }
 };
 async function getSettings(db2) {
   const rows = (await db2.query("SELECT key, value FROM settings")).rows;
@@ -62583,11 +62584,23 @@ function publicOrdersRouter(db2, hub, limitPerMinute = 15) {
       payment_status: row.payment_status,
       total: row.total,
       table_number: row.table_number,
-      items: row.items.map((i) => ({ name: i.name, qty: i.qty }))
+      created_at: row.created_at,
+      items: row.items.map((i) => ({
+        name: i.name,
+        qty: i.qty,
+        unit_price: i.unit_price,
+        modifiers: (i.modifiers ?? []).map((m) => m.name)
+      }))
     });
   });
   return r;
 }
+var OPEN_TABLE_ORDER = `o.type = 'dine_in' AND o.status <> 'cancelled' AND o.payment_status <> 'paid'`;
+var closeTableSchema = external_exports.object({
+  payment_method: external_exports.enum(["cash", "kaspi", "halyk", "card_terminal"]),
+  service: external_exports.boolean(),
+  percent: external_exports.number().min(0).max(50)
+});
 var statusSchema = external_exports.object({ status: external_exports.enum(["new", "preparing", "ready", "done", "cancelled"]) });
 var paymentStatusSchema = external_exports.object({ payment_status: external_exports.enum(["unpaid", "pending", "paid", "failed"]) });
 function adminOrdersRouter(db2, hub) {
@@ -62618,13 +62631,50 @@ function adminOrdersRouter(db2, hub) {
   });
   r.get("/hall", async (_req, res) => {
     const tables = (await db2.query("SELECT id, number, label FROM tables ORDER BY number")).rows;
-    const active = (await db2.query(`${ORDER_SELECT} WHERE o.type = 'dine_in' AND o.status IN ('new','preparing','ready') ORDER BY o.created_at`)).rows;
-    res.json(
-      tables.map((t) => {
-        const orders = active.filter((o) => o.table_id === t.id);
-        return { ...t, busy: orders.length > 0, total: orders.reduce((s, o) => s + o.total, 0), orders };
+    const open2 = (await db2.query(`${ORDER_SELECT} WHERE ${OPEN_TABLE_ORDER} ORDER BY o.created_at`)).rows;
+    const settings = await getSettings(db2);
+    res.json({
+      service: settings.service,
+      tables: tables.map((t) => {
+        const orders = open2.filter((o) => o.table_id === t.id);
+        return { ...t, busy: orders.length > 0, total: orders.reduce((s, o) => s + o.subtotal, 0), orders };
       })
-    );
+    });
+  });
+  r.post("/hall/:tableId/close", async (req, res) => {
+    const b = parse3(closeTableSchema, req.body);
+    const client = await db2.connect();
+    let result;
+    try {
+      await client.query("BEGIN");
+      const orders = (await client.query(`SELECT o.id, o.subtotal, o.delivery_fee FROM orders o WHERE o.table_id = $1 AND ${OPEN_TABLE_ORDER} FOR UPDATE`, [
+        req.params.tableId
+      ])).rows;
+      if (orders.length === 0) throw new HttpError(409, "\u041D\u0430 \u044D\u0442\u043E\u043C \u0441\u0442\u043E\u043B\u0435 \u043D\u0435\u0442 \u043D\u0435\u043E\u043F\u043B\u0430\u0447\u0435\u043D\u043D\u044B\u0445 \u0437\u0430\u043A\u0430\u0437\u043E\u0432", "table_empty");
+      const shift = (await client.query("SELECT id FROM shifts WHERE closed_at IS NULL ORDER BY id DESC LIMIT 1")).rows[0];
+      const pct = b.service ? b.percent : 0;
+      let subtotal = 0;
+      let service = 0;
+      for (const o of orders) {
+        const fee = Math.round(o.subtotal * pct / 100);
+        subtotal += o.subtotal;
+        service += fee;
+        await client.query(
+          `UPDATE orders SET service_fee=$1, total=$2, payment_method=$3, payment_status='paid', status='done',
+             paid_at=now(), updated_at=now(), shift_id=COALESCE($4, shift_id) WHERE id=$5`,
+          [fee, o.subtotal + o.delivery_fee + fee, b.payment_method, shift?.id ?? null, o.id]
+        );
+      }
+      await client.query("COMMIT");
+      result = { orders: orders.length, subtotal, service, total: subtotal + service, payment_method: b.payment_method };
+    } catch (e) {
+      await client.query("ROLLBACK");
+      throw e;
+    } finally {
+      client.release();
+    }
+    hub.emit("order.updated", { table_id: Number(req.params.tableId) });
+    res.json(result);
   });
   r.patch("/orders/:id/status", async (req, res) => {
     const { status } = parse3(statusSchema, req.body);
@@ -62635,7 +62685,15 @@ function adminOrdersRouter(db2, hub) {
   });
   r.patch("/orders/:id/payment", async (req, res) => {
     const { payment_status } = parse3(paymentStatusSchema, req.body);
-    const row = (await db2.query(`UPDATE orders SET payment_status=$1, updated_at=now() WHERE id=$2 RETURNING id, number, payment_status`, [payment_status, req.params.id])).rows[0];
+    const row = (await db2.query(
+      `UPDATE orders SET payment_status=$1, updated_at=now(),
+           paid_at = CASE WHEN $1 = 'paid' THEN now() ELSE paid_at END,
+           shift_id = CASE WHEN $1 = 'paid'
+             THEN COALESCE((SELECT id FROM shifts WHERE closed_at IS NULL ORDER BY id DESC LIMIT 1), shift_id)
+             ELSE shift_id END
+         WHERE id=$2 RETURNING id, number, payment_status`,
+      [payment_status, req.params.id]
+    )).rows[0];
     if (!row) throw new HttpError(404, "Not found");
     hub.emit("order.updated", row);
     res.json(row);
@@ -64466,7 +64524,7 @@ async function summarize(db2, shiftId) {
   const shift = (await db2.query("SELECT * FROM shifts WHERE id = $1", [shiftId])).rows[0];
   const sales = (await db2.query(
     `SELECT payment_method, COALESCE(SUM(total),0)::int AS sum, COUNT(*)::int AS count
-       FROM orders WHERE shift_id = $1 AND status <> 'cancelled' GROUP BY payment_method`,
+       FROM orders WHERE shift_id = $1 AND status <> 'cancelled' AND payment_status = 'paid' GROUP BY payment_method`,
     [shiftId]
   )).rows;
   const cashSales = (await db2.query(
@@ -64475,14 +64533,26 @@ async function summarize(db2, shiftId) {
     [shiftId]
   )).rows[0].sum;
   const entries = (await db2.query("SELECT * FROM cash_entries WHERE shift_id = $1 ORDER BY id", [shiftId])).rows;
+  const orders = (await db2.query(
+    `SELECT o.id, o.number, o.type, o.status, o.payment_method, o.payment_status, o.total, o.created_at, t.number AS table_number,
+         COALESCE((SELECT json_agg(json_build_object('name', i.name, 'qty', i.qty) ORDER BY i.id) FROM order_items i WHERE i.order_id = o.id), '[]'::json) AS items
+       FROM orders o LEFT JOIN tables t ON t.id = o.table_id
+       WHERE o.shift_id = $1 ORDER BY o.created_at DESC`,
+    [shiftId]
+  )).rows;
+  const unpaid = orders.filter((o) => o.status !== "cancelled" && o.payment_status !== "paid").reduce((s, o) => s + o.total, 0);
   const cashIn = entries.filter((e) => e.kind === "in").reduce((s, e) => s + e.amount, 0);
   const cashOut = entries.filter((e) => e.kind === "out").reduce((s, e) => s + e.amount, 0);
   return {
     shift,
     sales,
+    // Выручка — только то, что реально оплачено. Неоплаченное показываем отдельно (unpaid_sum).
     total_sales: sales.reduce((s, x) => s + x.sum, 0),
-    orders_count: sales.reduce((s, x) => s + x.count, 0),
+    orders_count: orders.filter((o) => o.status !== "cancelled").length,
+    open_tables: new Set(orders.filter((o) => o.type === "dine_in" && o.status !== "cancelled" && o.payment_status !== "paid").map((o) => o.table_number)).size,
     cash_entries: entries,
+    orders,
+    unpaid_sum: unpaid,
     expected_cash: shift.opening_cash + cashSales + cashIn - cashOut
   };
 }
@@ -64501,6 +64571,13 @@ function shiftsRouter(db2) {
     const existing = (await db2.query("SELECT id FROM shifts WHERE closed_at IS NULL LIMIT 1")).rows[0];
     if (existing) throw new HttpError(409, "A shift is already open", "shift_open");
     const row = (await db2.query("INSERT INTO shifts(opened_by, opening_cash) VALUES ($1,$2) RETURNING id", [req.user.id, b.opening_cash])).rows[0];
+    await db2.query(
+      `UPDATE orders SET shift_id = $1
+       WHERE shift_id IS NULL AND status <> 'cancelled'
+         AND created_at > GREATEST(now() - interval '24 hours',
+               COALESCE((SELECT max(closed_at) FROM shifts WHERE id <> $1), 'epoch'::timestamptz))`,
+      [row.id]
+    );
     res.status(201).json(await summarize(db2, row.id));
   });
   r.post("/shifts/close", async (req, res) => {
@@ -64595,7 +64672,8 @@ var settingsPatch = external_exports.object({
   }),
   pickup_enabled: external_exports.boolean(),
   payments: external_exports.object({ cash: external_exports.boolean(), card_terminal: external_exports.boolean(), kaspi: external_exports.boolean(), online: external_exports.boolean() }),
-  kaspi_link: external_exports.string().max(300)
+  kaspi_link: external_exports.string().max(300),
+  service: external_exports.object({ enabled: external_exports.boolean(), percent: external_exports.number().min(0).max(50) })
 }).partial();
 function settingsRouter(db2) {
   const r = (0, import_express8.Router)();

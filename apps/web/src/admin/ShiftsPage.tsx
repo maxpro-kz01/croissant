@@ -11,8 +11,9 @@ interface Summary {
   orders_count: number;
   cash_entries: { id: number; kind: 'in' | 'out'; amount: number; note: string }[];
   expected_cash: number;
-  unpaid_sum: number;
-  orders: ShiftOrder[];
+  unpaid_sum?: number;
+  open_tables?: number;
+  orders?: ShiftOrder[];
   difference?: number;
 }
 interface ShiftOrder {
@@ -125,7 +126,7 @@ export function ShiftsPage() {
           <div className="kpis">
             <div className="kpi">
               <b>{money(s.total_sales)}</b>
-              <span>выручка за смену</span>
+              <span>выручка (оплачено)</span>
             </div>
             <div className="kpi">
               <b>{s.orders_count}</b>
@@ -136,7 +137,7 @@ export function ShiftsPage() {
               <span>должно быть в кассе</span>
             </div>
             <div className="kpi">
-              <b>{money(s.unpaid_sum)}</b>
+              <b>{money(s.unpaid_sum ?? 0)}</b>
               <span>ещё не оплачено</span>
             </div>
             <div className="kpi">
@@ -144,7 +145,7 @@ export function ShiftsPage() {
               <span>открыта</span>
             </div>
           </div>
-          {s.unpaid_sum > 0 && (
+          {(s.unpaid_sum ?? 0) > 0 && (
             <p className="hint" style={{ margin: '0 0 12px' }}>
               В «должно быть в кассе» входят только оплаченные наличные. Столы рассчитываются в разделе «Зал», доставку и самовывоз отмечайте кнопкой «Оплачен» ниже.
             </p>
@@ -152,9 +153,9 @@ export function ShiftsPage() {
 
           <section className="panel">
             <h2>Заказы смены</h2>
-            {s.orders.length === 0 && <p className="hint">Заказов пока нет</p>}
-            {s.orders.length > 0 && (
-              <table className="table">
+            {(s.orders ?? []).length === 0 && <p className="hint">Заказов пока нет</p>}
+            {(s.orders ?? []).length > 0 && (
+              <div className="table-wrap"><table className="table">
                 <thead>
                   <tr>
                     <th>№</th>
@@ -167,7 +168,7 @@ export function ShiftsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {s.orders.map((o) => (
+                  {(s.orders ?? []).map((o) => (
                     <tr key={o.id} style={o.status === 'cancelled' ? { opacity: 0.5 } : undefined}>
                       <td>{o.number}</td>
                       <td>{fmtTime(o.created_at)}</td>
@@ -195,13 +196,13 @@ export function ShiftsPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             )}
           </section>
 
           <section className="panel">
             <h2>По способам оплаты</h2>
-            <table className="table">
+            <div className="table-wrap"><table className="table">
               <tbody>
                 {s.sales.map((x) => (
                   <tr key={x.payment_method}>
@@ -216,7 +217,7 @@ export function ShiftsPage() {
                   </tr>
                 )}
               </tbody>
-            </table>
+            </table></div>
           </section>
 
           <section className="panel">
@@ -243,6 +244,11 @@ export function ShiftsPage() {
 
           <form className="panel" onSubmit={close}>
             <h2>Закрыть смену</h2>
+            {(s.open_tables ?? 0) > 0 && (
+              <p className="unpaid-badge" style={{ margin: '0 0 8px' }}>
+                Не рассчитано столов: {s.open_tables}. Их можно закрыть и после — оплата попадёт в ту смену, в которую гость заплатит.
+              </p>
+            )}
             <div className="grid2">
               <label className="field">
                 <span>Пересчитали в кассе, ₸</span>
@@ -262,7 +268,7 @@ export function ShiftsPage() {
 
       <section className="panel">
         <h2>Прошлые смены</h2>
-        <table className="table">
+        <div className="table-wrap"><table className="table">
           <thead>
             <tr>
               <th>Открыта</th>
@@ -281,7 +287,7 @@ export function ShiftsPage() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </section>
     </>
   );
