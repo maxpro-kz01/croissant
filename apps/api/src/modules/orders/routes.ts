@@ -239,6 +239,7 @@ export function publicOrdersRouter(db: Db, hub: Hub, limitPerMinute = 15) {
       type: row.type,
       status: row.status,
       payment_status: row.payment_status,
+      payment_method: row.payment_method,
       total: row.total,
       table_number: row.table_number,
       created_at: row.created_at,

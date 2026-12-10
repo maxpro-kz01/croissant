@@ -27,12 +27,15 @@ function useTableFromQr() {
   }, [search, pathname, navigate, setTable]);
 }
 
+import { useBackButton } from './backButton';
+
 export function App() {
   const lang = useApp((s) => s.lang);
   useEffect(() => {
     document.documentElement.lang = lang === 'kk' ? 'kk' : 'ru';
   }, [lang]);
   useTableFromQr();
+  const exitHint = useBackButton();
 
   return (
     <Suspense fallback={null}>
@@ -45,6 +48,11 @@ export function App() {
         <Route path="*" element={<MenuPage />} />
       </Routes>
       <InstallPrompt />
+      {exitHint && (
+        <div className="exit-hint" role="status">
+          {lang === 'kk' ? 'Шығу үшін «Артқа» тағы басыңыз' : 'Нажмите «Назад» ещё раз, чтобы выйти'}
+        </div>
+      )}
     </Suspense>
   );
 }

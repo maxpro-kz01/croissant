@@ -103,7 +103,12 @@ export function OrderPage() {
               <span>{money(order.total)}</span>
             </div>
             <div>
-              <span className={`badge badge--${payBadge}`}>{t(`pay.status.${order.payment_status}`)}</span>
+              <span className={`badge badge--${payBadge}`}>
+                {/* Kaspi: администратор отправит гостю счёт на оплату (удалёнку) — так и пишем */}
+                {order.payment_method === 'kaspi' && order.payment_status !== 'paid' && !cancelled
+                  ? t('pay.kaspi_remote')
+                  : t(`pay.status.${order.payment_status}`)}
+              </span>
             </div>
           </div>
           {links?.pay && order.payment_status !== 'paid' && !cancelled && (

@@ -98,6 +98,7 @@ export interface OrderStatusView {
   payment_status: PaymentStatus;
   total: number;
   table_number: number | null;
+  payment_method?: PaymentMethod | 'halyk' | null;
   created_at?: string;
   items: { name: string; qty: number; unit_price?: number; modifiers?: string[] }[];
 }

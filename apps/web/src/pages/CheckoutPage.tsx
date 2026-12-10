@@ -96,10 +96,11 @@ export function CheckoutPage() {
       clearCart();
       if (chosen === 'online' && order.payment_url) {
         const u = new URL(order.payment_url, window.location.origin);
-        if (u.pathname.startsWith('/pay/mock/')) navigate(u.pathname + u.search);
+        if (u.pathname.startsWith('/pay/mock/')) navigate(u.pathname + u.search, { replace: true });
         else window.location.href = order.payment_url;
       } else {
-        navigate(`/order/${order.public_id}`);
+        // Заменяем оформление страницей заказа: «Назад» с неё ведёт в меню, а не на пустое оформление.
+        navigate(`/order/${order.public_id}`, { replace: true });
       }
     } catch (err) {
       const code = err instanceof ApiError ? err.code ?? '' : '';
