@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import { api, auth } from '../api';
 import './admin.css';
+import { BillPopup } from './BillPopup';
 import { BoardPage } from './BoardPage';
 import { HallPage } from './HallPage';
 import { LoginPage, type AdminUser } from './LoginPage';
@@ -66,6 +67,7 @@ export default function AdminRoutes() {
           <Route path="*" element={<Navigate to="/admin" replace />} />
         </Routes>
       </div>
+      <BillPopup />
     </div>
   );
 }

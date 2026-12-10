@@ -1,10 +1,20 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ApiError, api } from '../api';
 import { Sheet } from '../components/Sheet';
 import { Stepper } from '../components/Stepper';
 import { useT } from '../hooks';
 import { money } from '../i18n';
 import { cartSubtotal, useApp } from '../store';
-import type { PublicSettings } from '../types';
+import type { PlacedOrder, PublicSettings } from '../types';
+
+const WAITER_ERR: Record<string, string> = {
+  network: 'err.network',
+  closed: 'err.closed',
+  item_unavailable: 'err.item_unavailable',
+  table_unknown: 'err.table_unknown',
+  table_required: 'err.table_required',
+};
 
 export function deliveryFee(subtotal: number, s: PublicSettings['delivery']) {
   return s.free_from > 0 && subtotal >= s.free_from ? 0 : s.fee;
@@ -13,7 +23,37 @@ export function deliveryFee(subtotal: number, s: PublicSettings['delivery']) {
 export function CartSheet({ open, onClose, settings }: { open: boolean; onClose: () => void; settings: PublicSettings | null }) {
   const t = useT();
   const navigate = useNavigate();
-  const { cart, lang, mode, tableNumber, changeQty, clearCart } = useApp();
+  const { cart, lang, mode, tableCode, tableNumber, setTableNumber, changeQty, clearCart } = useApp();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  // «Покажите официанту»: заказ сразу уходит в админку, гостю открывается счёт.
+  const sendToWaiter = async () => {
+    if (!tableCode && !tableNumber) {
+      setError(t('err.table_required'));
+      return;
+    }
+    setError('');
+    setBusy(true);
+    try {
+      const order = await api.post<PlacedOrder>('/api/orders', {
+        type: 'dine_in',
+        table_code: tableCode ?? undefined,
+        table_number: !tableCode ? tableNumber ?? undefined : undefined,
+        payment_method: 'cash',
+        lang,
+        items: cart.map((l) => ({ item_id: l.item_id, qty: l.qty, modifier_ids: l.modifier_ids, comment: l.comment })),
+      });
+      clearCart();
+      onClose();
+      navigate(`/order/${order.public_id}`);
+    } catch (err) {
+      const code = err instanceof ApiError ? err.code ?? '' : '';
+      setError(t(WAITER_ERR[code] ?? 'err.generic'));
+    } finally {
+      setBusy(false);
+    }
+  };
   const subtotal = cartSubtotal(cart);
   const fee = mode === 'delivery' && settings ? deliveryFee(subtotal, settings.delivery) : 0;
   const minOrder = mode === 'delivery' && settings ? settings.delivery.min_order : 0;
@@ -29,13 +69,28 @@ export function CartSheet({ open, onClose, settings }: { open: boolean; onClose:
           <>
             {tooLow && <p className="notice notice--err" style={{ margin: '0 0 10px' }}>{t('checkout.min_order', { sum: money(minOrder) })}</p>}
             {mode === 'dine_in' ? (
-              <div className="waiter" role="status">
-                <strong>{t('cart.show_waiter')}</strong>
-                <span>
-                  {tableNumber ? `${t('table.n', { n: tableNumber })} · ` : ''}
-                  {money(subtotal)}
-                </span>
-              </div>
+              <>
+                {!tableCode && (
+                  <label className="field waiter-table">
+                    <span>{t('table.pick')}</span>
+                    <input
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={3}
+                      value={tableNumber ?? ''}
+                      onChange={(e) => setTableNumber(e.target.value.replace(/\D/g, '') ? Number(e.target.value.replace(/\D/g, '')) : null)}
+                    />
+                  </label>
+                )}
+                {error && <p className="notice notice--err" role="alert" style={{ margin: '0 0 10px' }}>{error}</p>}
+                <button type="button" className="btn btn--berry btn--block waiter-btn" disabled={busy} onClick={sendToWaiter}>
+                  <strong>{busy ? t('cart.waiter_sending') : t('cart.show_waiter')}</strong>
+                  <span>
+                    {tableNumber ? `${t('table.n', { n: tableNumber })} · ` : ''}
+                    {money(subtotal)}
+                  </span>
+                </button>
+              </>
             ) : (
               <button
                 type="button"

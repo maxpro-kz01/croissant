@@ -98,7 +98,8 @@ export interface OrderStatusView {
   payment_status: PaymentStatus;
   total: number;
   table_number: number | null;
-  items: { name: string; qty: number }[];
+  created_at?: string;
+  items: { name: string; qty: number; unit_price?: number; modifiers?: string[] }[];
 }
 
 /** Заказ в админке */

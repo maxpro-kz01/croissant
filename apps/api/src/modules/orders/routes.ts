@@ -241,7 +241,13 @@ export function publicOrdersRouter(db: Db, hub: Hub, limitPerMinute = 15) {
       payment_status: row.payment_status,
       total: row.total,
       table_number: row.table_number,
-      items: row.items.map((i: { name: string; qty: number }) => ({ name: i.name, qty: i.qty })),
+      created_at: row.created_at,
+      items: row.items.map((i: { name: string; qty: number; unit_price: number; modifiers: { name: string }[] }) => ({
+        name: i.name,
+        qty: i.qty,
+        unit_price: i.unit_price,
+        modifiers: (i.modifiers ?? []).map((m) => m.name),
+      })),
     });
   });
   return r;

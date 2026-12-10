@@ -49,6 +49,8 @@ export function OrderPage() {
     );
   if (!order) return null;
 
+  if (order.type === 'dine_in') return <GuestBill order={order} />;
+
   const stepIdx = STEPS.indexOf(order.status);
   const cancelled = order.status === 'cancelled';
   const payBadge = order.payment_status === 'paid' ? 'ok' : order.payment_status === 'failed' ? 'bad' : 'warn';
@@ -115,6 +117,54 @@ export function OrderPage() {
           {t('order.new_order')}
         </Link>
       </div>
+    </div>
+  );
+}
+
+/** Счёт для гостя за столом: белый лист, который он показывает официанту. */
+function GuestBill({ order }: { order: OrderStatusView }) {
+  const t = useT();
+  const cancelled = order.status === 'cancelled';
+  const time = order.created_at
+    ? new Intl.DateTimeFormat('ru-RU', { timeZone: 'Asia/Qyzylorda', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }).format(new Date(order.created_at))
+    : '';
+  return (
+    <div className="bill-page">
+      <div className="bill">
+        <div className="bill__head">
+          <Mark size={56} />
+          <div className="bill__brand">Croissant</div>
+          <div className="bill__title">{t('bill.title')} №{order.number}</div>
+          <div className="bill__sub">
+            {order.table_number != null && <b>{t('table.n', { n: order.table_number })}</b>}
+            {time && <span> · {time}</span>}
+          </div>
+        </div>
+        <ul className="bill__lines">
+          {order.items.map((i, n) => (
+            <li key={n}>
+              <div className="bill__row">
+                <span>
+                  {i.qty} × {i.name}
+                </span>
+                {i.unit_price != null && <span>{money(i.unit_price * i.qty)}</span>}
+              </div>
+              {i.modifiers && i.modifiers.length > 0 && <small>{i.modifiers.join(', ')}</small>}
+            </li>
+          ))}
+        </ul>
+        <div className="bill__total">
+          <span>{t('sum.total')}</span>
+          <span>{money(order.total)}</span>
+        </div>
+        <p className={`bill__status ${cancelled ? 'bill__status--bad' : ''}`}>
+          {cancelled ? t('status.cancelled') : `${t('bill.sent')} · ${t(`status.${order.status}`)}`}
+        </p>
+        {!cancelled && <p className="bill__hint">{t('bill.show')}</p>}
+      </div>
+      <Link className="btn btn--berry btn--block bill__more" to="/">
+        {t('bill.more')}
+      </Link>
     </div>
   );
 }

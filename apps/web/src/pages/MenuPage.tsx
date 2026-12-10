@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { HeroBanner } from '../components/HeroBanner';
 import { Mark } from '../components/Logo';
 import { Link, useNavigate } from 'react-router-dom';
@@ -219,8 +219,42 @@ export function MenuPage() {
 function ItemCard({ item, onOpen }: { item: MenuItem; onOpen: (i: MenuItem) => void }) {
   const t = useT();
   const lang = useApp((s) => s.lang);
+  const addLine = useApp((s) => s.addLine);
+  const [added, setAdded] = useState(false);
+
+  // «+» кладёт блюдо в корзину сразу, с вариантами по умолчанию. Шторку открываем,
+  // только если без выбора гостя не обойтись (обязательная группа с несколькими вариантами).
+  const quickAdd = (e: MouseEvent) => {
+    e.stopPropagation();
+    if (item.groups.some((g) => g.required && (g.multi || g.modifiers.length === 0))) {
+      onOpen(item);
+      return;
+    }
+    const picked = item.groups.filter((g) => g.required && !g.multi).map((g) => g.modifiers[0]);
+    addLine({
+      item_id: item.id,
+      name_ru: item.name_ru,
+      name_kk: item.name_kk || item.name_ru,
+      unit_price: item.price + picked.reduce((s, m) => s + m.price_delta, 0),
+      qty: 1,
+      modifier_ids: picked.map((m) => m.id),
+      modifier_names_ru: picked.map((m) => m.name_ru),
+      modifier_names_kk: picked.map((m) => m.name_kk || m.name_ru),
+      comment: '',
+    });
+    setAdded(true);
+    setTimeout(() => setAdded(false), 900);
+  };
+
   return (
-    <button className={`item ${item.available ? '' : 'item--off'}`} disabled={!item.available} onClick={() => onOpen(item)}>
+    <div
+      className={`item ${item.available ? '' : 'item--off'}`}
+      role="button"
+      tabIndex={item.available ? 0 : -1}
+      aria-disabled={!item.available}
+      onClick={() => item.available && onOpen(item)}
+      onKeyDown={(e) => item.available && (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onOpen(item))}
+    >
       <div className="item__pic">
         {item.image_url ? <img src={item.image_url} alt="" loading="lazy" /> : <Mark />}
         {item.popular && item.available && <span className="item__star">★</span>}
@@ -231,9 +265,13 @@ function ItemCard({ item, onOpen }: { item: MenuItem; onOpen: (i: MenuItem) => v
         <div className="item__meta">
           <span className="price">{money(item.price)}</span>
           {!item.available && <span className="tag tag--berry">{t('item.unavailable')}</span>}
-          {item.available && <span className="item__plus">+</span>}
+          {item.available && (
+            <button type="button" className={`item__plus ${added ? 'item__plus--ok' : ''}`} aria-label={t('item.add')} onClick={quickAdd}>
+              {added ? '✓' : '+'}
+            </button>
+          )}
         </div>
       </div>
-    </button>
+    </div>
   );
 }
