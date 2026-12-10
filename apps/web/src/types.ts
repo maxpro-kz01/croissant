@@ -115,7 +115,7 @@ export interface AdminOrder {
   phone: string;
   address: { street?: string; house?: string; apt?: string; landmark?: string } | null;
   comment: string;
-  payment_method: PaymentMethod;
+  payment_method: PaymentMethod | 'halyk';
   payment_status: PaymentStatus;
   subtotal: number;
   delivery_fee: number;

@@ -8,6 +8,8 @@ export interface Settings {
   pickup_enabled: boolean;
   payments: { cash: boolean; card_terminal: boolean; kaspi: boolean; online: boolean };
   kaspi_link: string;
+  /** Процент за обслуживание в зале: добавляется к счёту стола при расчёте. */
+  service: { enabled: boolean; percent: number };
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -19,6 +21,7 @@ export const DEFAULT_SETTINGS: Settings = {
   pickup_enabled: true,
   payments: { cash: true, card_terminal: true, kaspi: true, online: true },
   kaspi_link: '',
+  service: { enabled: true, percent: 10 },
 };
 
 export async function getSettings(db: Db): Promise<Settings> {

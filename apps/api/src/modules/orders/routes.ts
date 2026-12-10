@@ -253,6 +253,14 @@ export function publicOrdersRouter(db: Db, hub: Hub, limitPerMinute = 15) {
   return r;
 }
 
+/** Заказ стола, который ещё не рассчитан (в том числе уже выданный). */
+const OPEN_TABLE_ORDER = `o.type = 'dine_in' AND o.status <> 'cancelled' AND o.payment_status <> 'paid'`;
+const closeTableSchema = z.object({
+  payment_method: z.enum(['cash', 'kaspi', 'halyk', 'card_terminal']),
+  service: z.boolean(),
+  percent: z.number().min(0).max(50),
+});
+
 const statusSchema = z.object({ status: z.enum(['new', 'preparing', 'ready', 'done', 'cancelled']) });
 const paymentStatusSchema = z.object({ payment_status: z.enum(['unpaid', 'pending', 'paid', 'failed']) });
 
@@ -290,18 +298,60 @@ export function adminOrdersRouter(db: Db, hub: Hub) {
     res.json(rows);
   });
 
-  /** Зал: какие столы сейчас заказывают. */
+  /**
+   * Зал: что сейчас на каждом столе. Стол занят, пока по нему есть неоплаченные заказы:
+   * и те, что готовятся, и уже выданные. Освобождается, когда стол закрыли (рассчитали).
+   */
   r.get('/hall', async (_req, res) => {
     const tables = (await db.query('SELECT id, number, label FROM tables ORDER BY number')).rows;
-    const active = (
-      await db.query(`${ORDER_SELECT} WHERE o.type = 'dine_in' AND o.status IN ('new','preparing','ready') ORDER BY o.created_at`)
-    ).rows;
-    res.json(
-      tables.map((t) => {
-        const orders = active.filter((o) => o.table_id === t.id);
-        return { ...t, busy: orders.length > 0, total: orders.reduce((s, o) => s + o.total, 0), orders };
+    const open = (await db.query(`${ORDER_SELECT} WHERE ${OPEN_TABLE_ORDER} ORDER BY o.created_at`)).rows;
+    const settings = await getSettings(db);
+    res.json({
+      service: settings.service,
+      tables: tables.map((t) => {
+        const orders = open.filter((o) => o.table_id === t.id);
+        return { ...t, busy: orders.length > 0, total: orders.reduce((s, o) => s + o.subtotal, 0), orders };
       }),
-    );
+    });
+  });
+
+  /** Закрыть стол: все его неоплаченные заказы оплачены одним способом, с процентом за обслуживание или без. */
+  r.post('/hall/:tableId/close', async (req, res) => {
+    const b = parse(closeTableSchema, req.body);
+    const client = await db.connect();
+    let result;
+    try {
+      await client.query('BEGIN');
+      const orders = (
+        await client.query(`SELECT o.id, o.subtotal, o.delivery_fee FROM orders o WHERE o.table_id = $1 AND ${OPEN_TABLE_ORDER} FOR UPDATE`, [
+          req.params.tableId,
+        ])
+      ).rows as { id: number; subtotal: number; delivery_fee: number }[];
+      if (orders.length === 0) throw new HttpError(409, 'На этом столе нет неоплаченных заказов', 'table_empty');
+      const shift = (await client.query('SELECT id FROM shifts WHERE closed_at IS NULL ORDER BY id DESC LIMIT 1')).rows[0];
+      const pct = b.service ? b.percent : 0;
+      let subtotal = 0;
+      let service = 0;
+      for (const o of orders) {
+        const fee = Math.round((o.subtotal * pct) / 100);
+        subtotal += o.subtotal;
+        service += fee;
+        await client.query(
+          `UPDATE orders SET service_fee=$1, total=$2, payment_method=$3, payment_status='paid', status='done',
+             paid_at=now(), updated_at=now(), shift_id=COALESCE(shift_id, $4) WHERE id=$5`,
+          [fee, o.subtotal + o.delivery_fee + fee, b.payment_method, shift?.id ?? null, o.id],
+        );
+      }
+      await client.query('COMMIT');
+      result = { orders: orders.length, subtotal, service, total: subtotal + service, payment_method: b.payment_method };
+    } catch (e) {
+      await client.query('ROLLBACK');
+      throw e;
+    } finally {
+      client.release();
+    }
+    hub.emit('order.updated', { table_id: Number(req.params.tableId) });
+    res.json(result);
   });
 
   r.patch('/orders/:id/status', async (req, res) => {

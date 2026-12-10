@@ -233,9 +233,10 @@ describe('admin: заказы и зал', () => {
     await c.http.patch(`/api/admin/orders/${dine.id}/status`).set(auth(c.staffToken)).send({ status: 'preparing' }).expect(200);
     await c.http.patch(`/api/admin/orders/${dine.id}/status`).set(auth(c.staffToken)).send({ status: 'bogus' }).expect(400);
     const hall = await c.http.get('/api/admin/hall').set(auth(c.staffToken)).expect(200);
-    const t = hall.body.find((x: any) => x.number === dine.table_number);
+    const t = hall.body.tables.find((x: any) => x.number === dine.table_number);
     expect(t.busy).toBe(true);
-    expect(hall.body.some((x: any) => !x.busy)).toBe(true);
+    expect(hall.body.tables.some((x: any) => !x.busy)).toBe(true);
+    expect(hall.body.service).toEqual({ enabled: true, percent: 10 });
   });
 
   it('сотрудник не может редактировать меню и смотреть отчёты', async () => {
@@ -343,6 +344,41 @@ describe('смены, касса, отчёты', () => {
     const nums = opened.body.orders.map((x: { number: number }) => x.number);
     expect(nums).toContain(o.body.number);
     expect(opened.body.unpaid_sum).toBeGreaterThanOrEqual(cro.price);
+    await c.http.post('/api/admin/shifts/close').set(auth(c.staffToken)).send({ closing_cash: 0 }).expect(200);
+  });
+
+  it('стол: выданный заказ остаётся на столе, закрытие стола с процентом записывает оплату в смену', async () => {
+    await c.http.post('/api/admin/shifts/open').set(auth(c.staffToken)).send({ opening_cash: 0 }).expect(201);
+    const cro = await item('Круассан классический');
+    const code = await tableCode(5);
+    const tableId = (await c.db.query('SELECT id FROM tables WHERE number = 5')).rows[0].id;
+    // на столе могли остаться заказы из прошлых тестов — сначала закрываем его
+    await c.http.post(`/api/admin/hall/${tableId}/close`).set(auth(c.staffToken)).send({ payment_method: 'cash', service: false, percent: 0 });
+    const o1 = await c.http.post('/api/orders').send({ type: 'dine_in', table_code: code, payment_method: 'cash', items: [{ item_id: cro.id, qty: 2 }] }).expect(201);
+    const o2 = await c.http.post('/api/orders').send({ type: 'dine_in', table_code: code, payment_method: 'cash', items: [{ item_id: cro.id, qty: 1 }] }).expect(201);
+    const id1 = (await c.db.query('SELECT id FROM orders WHERE public_id=$1', [o1.body.public_id])).rows[0].id;
+    await c.http.patch(`/api/admin/orders/${id1}/status`).set(auth(c.staffToken)).send({ status: 'done' }).expect(200);
+
+    let hall = await c.http.get('/api/admin/hall').set(auth(c.staffToken)).expect(200);
+    let t = hall.body.tables.find((x: any) => x.number === 5);
+    expect(t.busy).toBe(true);
+    expect(t.orders.length).toBe(2);
+    expect(t.total).toBe(cro.price * 3);
+
+    const r = await c.http.post(`/api/admin/hall/${tableId}/close`).set(auth(c.staffToken)).send({ payment_method: 'halyk', service: true, percent: 10 }).expect(200);
+    const fee = Math.round((cro.price * 2 * 10) / 100) + Math.round((cro.price * 10) / 100);
+    expect(r.body.service).toBe(fee);
+    expect(r.body.total).toBe(cro.price * 3 + fee);
+
+    hall = await c.http.get('/api/admin/hall').set(auth(c.staffToken)).expect(200);
+    t = hall.body.tables.find((x: any) => x.number === 5);
+    expect(t.busy).toBe(false);
+    await c.http.post(`/api/admin/hall/${tableId}/close`).set(auth(c.staffToken)).send({ payment_method: 'cash', service: false, percent: 0 }).expect(409);
+
+    const cur = await c.http.get('/api/admin/shifts/current').set(auth(c.staffToken)).expect(200);
+    const halyk = cur.body.sales.find((x: any) => x.payment_method === 'halyk');
+    expect(halyk.sum).toBe(cro.price * 3 + fee);
+    expect(o2.body.number).toBeGreaterThan(0);
     await c.http.post('/api/admin/shifts/close').set(auth(c.staffToken)).send({ closing_cash: 0 }).expect(200);
   });
 

@@ -106,13 +106,12 @@ export function BoardPage() {
               </h2>
               {list.map((o) => (
                 <article key={o.id} className={`ord ${fresh.has(o.id) ? 'ord--fresh' : ''}`}>
+                  <span className={`ord__kind ord__kind--${o.type}`}>
+                    {o.type === 'dine_in' ? (o.table_number != null ? `Стол ${o.table_number}` : 'В зале') : TYPE_RU[o.type]}
+                  </span>
                   <div className="ord__head">
                     <span className="ord__num">№{o.number}</span>
                     <span>
-                      <span className={`pill pill--${o.type}`}>
-                        {TYPE_RU[o.type]}
-                        {o.table_number != null && ` · стол ${o.table_number}`}
-                      </span>{' '}
                       <span className="ord__meta">{fmtTime(o.created_at)}</span>
                     </span>
                   </div>
@@ -142,7 +141,8 @@ export function BoardPage() {
                     </p>
                   )}
                   <p className="ord__meta">
-                    <b>{money(o.total)}</b> · {PAY_RU[o.payment_method]} · {PAYST_RU[o.payment_status]}
+                    <b>{money(o.total)}</b> ·{' '}
+                    {o.type === 'dine_in' ? 'оплата при закрытии стола в «Зале»' : `${PAY_RU[o.payment_method]} · ${PAYST_RU[o.payment_status]}`}
                   </p>
                   <div className="ord__actions">
                     {NEXT[o.status] && (
@@ -150,7 +150,7 @@ export function BoardPage() {
                         {NEXT[o.status].label}
                       </button>
                     )}
-                    {o.payment_status !== 'paid' && (
+                    {o.payment_status !== 'paid' && o.type !== 'dine_in' && (
                       <button className="btn btn--sm btn--sun" onClick={() => act(() => api.patch(`/api/admin/orders/${o.id}/payment`, { payment_status: 'paid' }))}>
                         Оплачен
                       </button>

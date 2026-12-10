@@ -21,6 +21,7 @@ const settingsPatch = z
     pickup_enabled: z.boolean(),
     payments: z.object({ cash: z.boolean(), card_terminal: z.boolean(), kaspi: z.boolean(), online: z.boolean() }),
     kaspi_link: z.string().max(300),
+    service: z.object({ enabled: z.boolean(), percent: z.number().min(0).max(50) }),
   })
   .partial();
 

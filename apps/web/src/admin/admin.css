@@ -552,3 +552,58 @@
   font-size: 13px;
   margin-top: 4px;
 }
+
+/* Зал: стол — кнопка, по нажатию открывается счёт */
+button.tbl {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  border: 0;
+  width: 100%;
+}
+button.tbl--busy {
+  cursor: pointer;
+}
+button.tbl--busy:hover {
+  box-shadow: 0 0 0 2px var(--berry, #6b0a0a);
+}
+button.tbl:disabled {
+  cursor: default;
+}
+.tbl__pay {
+  margin-top: 6px;
+  font-weight: 700;
+  color: var(--berry, #6b0a0a);
+}
+.ok-note {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #eaf6ee;
+  color: #1f6b37;
+  font-weight: 600;
+}
+
+/* Доска заказов: крупная метка «Доставка» / «Стол N» / «Самовывоз», чтобы не путать */
+.ord__kind {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.ord__kind--delivery {
+  background: #1d4ed8;
+  color: #fff;
+}
+.ord__kind--dine_in {
+  background: var(--berry, #6b0a0a);
+  color: #fff;
+}
+.ord__kind--pickup {
+  background: #f2c94c;
+  color: #3a2a00;
+}

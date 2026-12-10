@@ -10,6 +10,7 @@ interface S {
   pickup_enabled: boolean;
   payments: { cash: boolean; card_terminal: boolean; kaspi: boolean; online: boolean };
   kaspi_link: string;
+  service: { enabled: boolean; percent: number };
 }
 interface U {
   id: number;
@@ -133,6 +134,27 @@ export function SettingsPage() {
           <label className="field">
             <span>Ссылка Kaspi (если есть — гость увидит кнопку оплаты)</span>
             <input value={s.kaspi_link} onChange={(e) => up('kaspi_link', e.target.value)} placeholder="https://pay.kaspi.kz/…" />
+          </label>
+        </section>
+
+        <section className="panel">
+          <h2>Обслуживание персонала</h2>
+          <p className="hint">Процент добавляется к счёту стола, когда закрываете стол в разделе «Зал». Там его можно убрать или изменить для конкретного стола.</p>
+          <label className="check">
+            <input type="checkbox" checked={s.service.enabled} onChange={(e) => up('service', { enabled: e.target.checked })} /> Добавлять процент за обслуживание
+          </label>
+          <label className="field">
+            <span>Процент, %</span>
+            <input
+              type="number"
+              min={0}
+              max={50}
+              step={0.5}
+              value={s.service.percent}
+              disabled={!s.service.enabled}
+              onChange={(e) => up('service', { percent: Math.min(50, Math.max(0, Number(e.target.value) || 0)) })}
+              style={{ maxWidth: 140 }}
+            />
           </label>
         </section>
 

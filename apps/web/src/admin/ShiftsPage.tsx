@@ -146,7 +146,7 @@ export function ShiftsPage() {
           </div>
           {s.unpaid_sum > 0 && (
             <p className="hint" style={{ margin: '0 0 12px' }}>
-              В «должно быть в кассе» входят только оплаченные наличные заказы. Когда гость заплатил, нажмите «Оплачен» у заказа ниже.
+              В «должно быть в кассе» входят только оплаченные наличные. Столы рассчитываются в разделе «Зал», доставку и самовывоз отмечайте кнопкой «Оплачен» ниже.
             </p>
           )}
 
@@ -181,6 +181,8 @@ export function ShiftsPage() {
                       <td>
                         {o.payment_status === 'paid' || o.status === 'cancelled' ? (
                           `${PAY_RU[o.payment_method]} · ${PAYST_RU[o.payment_status]}`
+                        ) : o.type === 'dine_in' ? (
+                          <span className="hint">закрыть стол в «Зале»</span>
                         ) : (
                           <button
                             className="btn btn--sm btn--sun"
