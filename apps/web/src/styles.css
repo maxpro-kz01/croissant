@@ -1328,12 +1328,20 @@ a {
   white-space: nowrap;
 }
 
-/* ——— Видео-баннер и компактные отступы ——— */
+/* ——— Баннер акции (картинка), видео сверху и компактные отступы ——— */
+.promo {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 8px 0 0;
+  border-radius: 20px;
+}
 .promo-video {
   position: relative;
-  margin: 8px 0 0;
-  aspect-ratio: 1080 / 314; /* как у баннера акции */
-  border-radius: 20px;
+  margin-top: 14px;
+  /* размер как у прежней карусели сверху */
+  height: calc((min(100vw, 760px) - 32px) * 0.625 - 38px);
+  border-radius: 22px;
   overflow: hidden;
   background: #1a0505;
 }

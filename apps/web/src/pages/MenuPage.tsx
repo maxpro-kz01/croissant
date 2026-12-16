@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import { HeroBanner } from '../components/HeroBanner';
 import { Mark } from '../components/Logo';
 import { PromoVideo } from '../components/PromoVideo';
 import { Link, useNavigate } from 'react-router-dom';
@@ -98,7 +97,7 @@ export function MenuPage() {
               ))}
             </div>
           </div>
-          <HeroBanner />
+          <PromoVideo />
           <h1 className="sr">Croissant</h1>
 
           {tableCode ? (
@@ -136,7 +135,7 @@ export function MenuPage() {
           </p>
         )}
 
-        {!q && <PromoVideo />}
+        {!q && <img className="promo" src="/banners/promo-burger.jpg" alt="Акция: фирменный бургер 1990 ₸, порция фри в подарок" width={1080} height={314} />}
       </main>
 
       {data && (
