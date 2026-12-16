@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError, api } from '../api';
+import { Pairings } from '../components/Pairings';
 import { Sheet } from '../components/Sheet';
 import { Stepper } from '../components/Stepper';
 import { useT } from '../hooks';
 import { money } from '../i18n';
 import { cartSubtotal, useApp } from '../store';
-import type { PlacedOrder, PublicSettings } from '../types';
+import { DRINK_CATEGORIES, pairDrinks } from '../quickAdd';
+import type { Category, MenuItem, PlacedOrder, PublicSettings } from '../types';
 
 const WAITER_ERR: Record<string, string> = {
   network: 'err.network',
@@ -20,7 +22,7 @@ export function deliveryFee(subtotal: number, s: PublicSettings['delivery']) {
   return s.free_from > 0 && subtotal >= s.free_from ? 0 : s.fee;
 }
 
-export function CartSheet({ open, onClose, settings }: { open: boolean; onClose: () => void; settings: PublicSettings | null }) {
+export function CartSheet({ open, onClose, settings, categories, onOpenItem }: { open: boolean; onClose: () => void; settings: PublicSettings | null; categories: Category[]; onOpenItem: (i: MenuItem) => void }) {
   const t = useT();
   const navigate = useNavigate();
   const { cart, lang, mode, tableCode, tableNumber, setTableNumber, changeQty, clearCart } = useApp();
@@ -54,6 +56,16 @@ export function CartSheet({ open, onClose, settings }: { open: boolean; onClose:
       setBusy(false);
     }
   };
+  // Нет ни одного напитка в корзине: предлагаем напитки из бара, подбор по последнему блюду.
+  const drinkIds = useMemo(
+    () => new Set(categories.filter((c) => DRINK_CATEGORIES.has(c.name_ru)).flatMap((c) => c.items.map((i) => i.id))),
+    [categories],
+  );
+  const suggest = useMemo(() => {
+    if (cart.length === 0 || cart.some((l) => drinkIds.has(l.item_id))) return [];
+    const last = categories.flatMap((c) => c.items).find((i) => i.id === cart[cart.length - 1].item_id);
+    return last ? pairDrinks(last, categories) : [];
+  }, [cart, categories, drinkIds]);
   const subtotal = cartSubtotal(cart);
   const fee = mode === 'delivery' && settings ? deliveryFee(subtotal, settings.delivery) : 0;
   const minOrder = mode === 'delivery' && settings ? settings.delivery.min_order : 0;
@@ -125,6 +137,14 @@ export function CartSheet({ open, onClose, settings }: { open: boolean; onClose:
               </div>
             );
           })}
+          <Pairings
+            title={t('cart.add_drink')}
+            drinks={suggest}
+            onOpen={(d) => {
+              onClose();
+              onOpenItem(d);
+            }}
+          />
           <div className="totals">
             <div>
               <span>{t('sum.items')}</span>

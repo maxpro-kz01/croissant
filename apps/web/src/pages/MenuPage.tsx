@@ -214,7 +214,7 @@ export function MenuPage() {
       )}
 
       <ItemSheet item={item} categories={data?.categories ?? []} onClose={() => setItem(null)} onOpen={setItem} />
-      <CartSheet open={cartOpen} onClose={() => setCartOpen(false)} settings={settings} />
+      <CartSheet open={cartOpen} onClose={() => setCartOpen(false)} settings={settings} categories={data?.categories ?? []} onOpenItem={setItem} />
     </div>
   );
 }

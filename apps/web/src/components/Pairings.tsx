@@ -5,7 +5,7 @@ import { defaultLine } from '../quickAdd';
 import { useApp } from '../store';
 import type { MenuItem } from '../types';
 
-export function Pairings({ drinks, onOpen }: { drinks: MenuItem[]; onOpen: (d: MenuItem) => void }) {
+export function Pairings({ drinks, onOpen, title }: { drinks: MenuItem[]; onOpen: (d: MenuItem) => void; title?: string }) {
   const t = useT();
   const lang = useApp((s) => s.lang);
   const addLine = useApp((s) => s.addLine);
@@ -21,7 +21,7 @@ export function Pairings({ drinks, onOpen }: { drinks: MenuItem[]; onOpen: (d: M
 
   return (
     <section className="pair">
-      <h3>{t('pair.title')}</h3>
+      <h3>{title ?? t('pair.title')}</h3>
       <div className="pair__row">
         {drinks.map((d) => (
           <div className="pair__card" key={d.id}>
