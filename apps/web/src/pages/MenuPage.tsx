@@ -11,6 +11,7 @@ import { CartSheet } from './CartSheet';
 import { LikeButton } from '../components/LikeButton';
 import { useFeedback } from '../feedback';
 import { ItemSheet } from './ItemSheet';
+import { PromoSlider } from '../components/PromoSlider';
 
 export function MenuPage() {
   const t = useT();
@@ -138,7 +139,7 @@ export function MenuPage() {
           </p>
         )}
 
-        {!q && <img className="promo" src="/banners/promo-burger.jpg" alt="Акция: фирменный бургер 1990 ₸, порция фри в подарок" width={1080} height={314} />}
+        {!q && data && <PromoSlider items={data.categories.flatMap((c) => c.items)} onOpen={setItem} />}
       </main>
 
       {data && (

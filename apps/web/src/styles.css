@@ -1968,3 +1968,59 @@ button.item__plus:active {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* ——— Акционный слайдер боулов (снизу): листается сам каждые 3 с, нажатие открывает блюдо ——— */
+.promo-slider {
+  position: relative;
+  margin: 8px 0 0;
+  aspect-ratio: 1100 / 333;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #e6b5ad;
+  touch-action: pan-y;
+}
+.promo-slider__track {
+  display: flex;
+  height: 100%;
+  transition: transform 0.6s var(--ease);
+}
+.promo-slider__slide {
+  flex: 0 0 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.promo-slider__slide img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+.promo-slider__dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.promo-slider__dots button {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(107, 10, 10, 0.35);
+  pointer-events: auto;
+  transition: width 0.3s var(--ease), background 0.3s;
+}
+.promo-slider__dots button[aria-current='true'] {
+  width: 20px;
+  border-radius: 4px;
+  background: #6b0a0a;
+}
