@@ -81,8 +81,8 @@ export const CROISSANT_FOOD: FoodCategory[] = [
     kk: 'Паста',
     items: [
       { name: 'Паста с курицей', price: 3590, image: img('pasta-chicken'), popular: true },
-      { name: 'Паста с морепродуктами', price: 3990 },
-      { name: 'Спагетти с митболами', price: 3590 },
+      { name: 'Паста с морепродуктами', price: 3990, image: '/menu/food/pasta-seafood.jpg' },
+      { name: 'Спагетти с митболами', price: 3590, image: '/menu/food/spaghetti-meatballs.jpg' },
     ],
   },
   {
@@ -103,8 +103,8 @@ export const CROISSANT_FOOD: FoodCategory[] = [
       { name: 'Медальоны с соусом демиглас', price: 3590, image: img('medallions') },
       { name: 'Стейк Рибай с тыквенным пюре', price: 7590, image: img('ribeye'), popular: true },
       { name: 'Стейк из сёмги со сливочно-грибным соусом', price: 5690, image: '/menu/food/salmon-steak.jpg' },
-      { name: 'Бефстроганов со сливочным соусом и картофельным пюре', price: 3590 },
-      { name: 'Куриный шницель в томатном соусе и сыром', price: 3290 },
+      { name: 'Бефстроганов со сливочным соусом и картофельным пюре', price: 3590, image: '/menu/food/beef-stroganoff.jpg' },
+      { name: 'Куриный шницель в томатном соусе и сыром', price: 3290, image: '/menu/food/schnitzel-tomato.jpg' },
       { name: 'Рис с курицей', price: 2990, image: '/menu/food/rice-chicken.jpg' },
       { name: 'Куриный шницель с салатом цезарь', price: 2690, image: '/menu/food/schnitzel-caesar.jpg' },
       { name: 'Курица в соусе терияки', price: 2690, image: '/menu/food/chicken-teriyaki.jpg' },
