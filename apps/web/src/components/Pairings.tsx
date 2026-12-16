@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useT } from '../hooks';
 import { money, pick } from '../i18n';
 import { defaultLine } from '../quickAdd';
@@ -9,14 +8,14 @@ export function Pairings({ drinks, onOpen, title }: { drinks: MenuItem[]; onOpen
   const t = useT();
   const lang = useApp((s) => s.lang);
   const addLine = useApp((s) => s.addLine);
-  const [done, setDone] = useState<Record<number, true>>({});
+  const cart = useApp((s) => s.cart);
+  const inCart = (id: number) => cart.some((l) => l.item_id === id);
   if (!drinks.length) return null;
 
   const add = (d: MenuItem) => {
     const line = defaultLine(d);
     if (!line) return onOpen(d);
     addLine(line);
-    setDone((x) => ({ ...x, [d.id]: true }));
   };
 
   return (
@@ -29,8 +28,8 @@ export function Pairings({ drinks, onOpen, title }: { drinks: MenuItem[]; onOpen
             <div className="pair__name">{pick(lang, d, 'name')}</div>
             <div className="pair__foot">
               <span className="price">{money(d.price)}</span>
-              <button type="button" className={`item__plus ${done[d.id] ? 'item__plus--ok' : ''}`} aria-label={t('item.add')} onClick={() => add(d)}>
-                {done[d.id] ? '✓' : '+'}
+              <button type="button" className={`item__plus ${inCart(d.id) ? 'item__plus--ok' : ''}`} aria-label={t('item.add')} onClick={() => add(d)}>
+                {inCart(d.id) ? '✓' : '+'}
               </button>
             </div>
           </div>

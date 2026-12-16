@@ -28,7 +28,7 @@ export const CROISSANT_FOOD: FoodCategory[] = [
       { name: 'Круассан с лососем', price: 2490, image: '/menu/food/croissant-salmon.jpg' },
       { name: 'Круассан с курицей', price: 1890, image: '/menu/food/croissant-chicken.jpg' },
       { name: 'Фри с сыром', price: 1990, image: img('fries-cheese'), popular: true },
-      { name: 'Наггетсы', price: 1790 },
+      { name: 'Наггетсы', price: 1790, image: '/menu/food/nuggets.jpg' },
     ],
   },
   {
@@ -73,7 +73,7 @@ export const CROISSANT_FOOD: FoodCategory[] = [
       { name: 'Греческий салат', price: 2690, image: '/menu/food/salad-greek.jpg' },
       { name: 'Салат с хрустящим баклажаном и страчателлой', price: 2590, image: '/menu/food/salad-eggplant.jpg' },
       { name: 'Зелёный салат с авокадо', price: 1890, image: '/menu/food/salad-avocado.jpg' },
-      { name: 'Цезарь с курицей', price: 2390 },
+      { name: 'Цезарь с курицей', price: 2390, image: '/menu/food/salad-caesar.jpg' },
     ],
   },
   {

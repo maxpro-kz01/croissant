@@ -56,14 +56,16 @@ export function CartSheet({ open, onClose, settings, categories, onOpenItem }: {
       setBusy(false);
     }
   };
-  // Нет ни одного напитка в корзине: предлагаем напитки из бара, подбор по последнему блюду.
+  // Есть блюда: предлагаем напитки из бара. Набор остаётся на месте, добавленные помечаются галочкой.
   const drinkIds = useMemo(
     () => new Set(categories.filter((c) => DRINK_CATEGORIES.has(c.name_ru)).flatMap((c) => c.items.map((i) => i.id))),
     [categories],
   );
   const suggest = useMemo(() => {
-    if (cart.length === 0 || cart.some((l) => drinkIds.has(l.item_id))) return [];
-    const last = categories.flatMap((c) => c.items).find((i) => i.id === cart[cart.length - 1].item_id);
+    // Подбор по последнему БЛЮДУ (не напитку), чтобы набор не менялся после добавления напитка.
+    const food = cart.filter((l) => !drinkIds.has(l.item_id));
+    if (food.length === 0) return [];
+    const last = categories.flatMap((c) => c.items).find((i) => i.id === food[food.length - 1].item_id);
     return last ? pairDrinks(last, categories) : [];
   }, [cart, categories, drinkIds]);
   const subtotal = cartSubtotal(cart);
