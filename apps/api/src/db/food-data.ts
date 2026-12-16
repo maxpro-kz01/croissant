@@ -63,7 +63,7 @@ export const CROISSANT_FOOD: FoodCategory[] = [
     items: [
       { name: 'Боул с лососем, рис', price: 2990, image: img('bowl-salmon') },
       { name: 'Боул с курицей, булгур', price: 2590, image: img('bowl-chicken') },
-      { name: 'Боул с казы, булгур', price: 2990 },
+      { name: 'Боул с казы, булгур', price: 2990, image: '/menu/food/bowl-kazy.jpg' },
     ],
   },
   {
@@ -106,7 +106,7 @@ export const CROISSANT_FOOD: FoodCategory[] = [
       { name: 'Бефстроганов со сливочным соусом и картофельным пюре', price: 3590 },
       { name: 'Куриный шницель в томатном соусе и сыром', price: 3290 },
       { name: 'Рис с курицей', price: 2990 },
-      { name: 'Куриный шницель с салатом цезарь', price: 2690 },
+      { name: 'Куриный шницель с салатом цезарь', price: 2690, image: '/menu/food/schnitzel-caesar.jpg' },
       { name: 'Курица в соусе терияки', price: 2690 },
       { name: 'Гуйру лагман', price: 2790 },
       { name: 'Цомян лагман', price: 2790 },
