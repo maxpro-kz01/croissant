@@ -42,7 +42,7 @@ export const CROISSANT_FOOD: FoodCategory[] = [
       { name: 'Картофельные вафли с креветками', price: 2190, image: img('potato-waffles-shrimp') },
       { name: 'Шакшука', price: 2290, image: img('shakshuka'), popular: true },
       { name: 'Омлет с курицей', price: 2490 },
-      { name: 'Сырный омлет', price: 2290 },
+      { name: 'Сырный омлет', price: 2290, image: '/menu/food/omelet-cheese.jpg' },
     ],
   },
   {
@@ -89,7 +89,7 @@ export const CROISSANT_FOOD: FoodCategory[] = [
     ru: 'Супы',
     kk: 'Сорпалар',
     items: [
-      { name: 'Рамен с курицей', price: 2890 },
+      { name: 'Рамен с курицей', price: 2890, image: '/menu/food/ramen-chicken.jpg' },
       { name: 'Том Ям с морепродуктами', price: 3590, image: '/menu/food/soup-tomyam.jpg' },
       { name: 'Домашняя куриная лапша', price: 1290, image: '/menu/food/soup-noodle.jpg' },
       { name: 'Пельмени домашние', price: 1890, image: '/menu/food/soup-dumplings.jpg' },
@@ -99,10 +99,10 @@ export const CROISSANT_FOOD: FoodCategory[] = [
     ru: 'Основные блюда',
     kk: 'Негізгі тағамдар',
     items: [
-      { name: 'Фаршированный перец с картофельным пюре', price: 2790 },
+      { name: 'Фаршированный перец с картофельным пюре', price: 2790, image: '/menu/food/stuffed-pepper.jpg' },
       { name: 'Медальоны с соусом демиглас', price: 3590, image: img('medallions') },
       { name: 'Стейк Рибай с тыквенным пюре', price: 7590, image: img('ribeye'), popular: true },
-      { name: 'Стейк из сёмги со сливочно-грибным соусом', price: 5690 },
+      { name: 'Стейк из сёмги со сливочно-грибным соусом', price: 5690, image: '/menu/food/salmon-steak.jpg' },
       { name: 'Бефстроганов со сливочным соусом и картофельным пюре', price: 3590 },
       { name: 'Куриный шницель в томатном соусе и сыром', price: 3290 },
       { name: 'Рис с курицей', price: 2990 },
