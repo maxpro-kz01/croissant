@@ -31,7 +31,7 @@ describe('данные нового меню', () => {
 
   it('у каждого блюда с фото файл реально лежит в apps/web/public', () => {
     const withPhoto = foodItems.filter((i) => i.image);
-    expect(withPhoto).toHaveLength(20);
+    expect(withPhoto).toHaveLength(32);
     for (const i of withPhoto) expect(fs.existsSync(path.join(publicDir, i.image as string)), i.image).toBe(true);
   });
 });
