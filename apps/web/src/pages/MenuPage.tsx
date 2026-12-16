@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { HeroBanner } from '../components/HeroBanner';
 import { Mark } from '../components/Logo';
+import { PromoVideo } from '../components/PromoVideo';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { useMenu, useT } from '../hooks';
@@ -135,7 +136,7 @@ export function MenuPage() {
           </p>
         )}
 
-        {!q && <img className="promo" src="/banners/promo-burger.jpg" alt="Акция: фирменный бургер 1990 ₸, порция фри в подарок" width={1080} height={314} />}
+        {!q && <PromoVideo />}
       </main>
 
       {data && (

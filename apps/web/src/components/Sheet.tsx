@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 interface Props {
   open: boolean;
@@ -22,6 +22,26 @@ export function Sheet({ open, onClose, title, children, footer }: Props) {
       document.body.style.overflow = prev;
     };
   }, [open, onClose]);
+
+  // Системная кнопка «Назад» закрывает шторку, а не выходит из приложения:
+  // при открытии добавляем запись в историю, при «Назад» закрываем.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  useEffect(() => {
+    if (!open) return;
+    let closedByBack = false;
+    window.history.pushState({ ...(window.history.state ?? {}), sheet: true }, '');
+    const onPop = () => {
+      closedByBack = true;
+      onCloseRef.current();
+    };
+    window.addEventListener('popstate', onPop);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      // Закрыли крестиком, свайпом или по фону: убираем свою запись из истории.
+      if (!closedByBack && (window.history.state as { sheet?: boolean } | null)?.sheet) window.history.back();
+    };
+  }, [open]);
 
   return (
     <AnimatePresence>

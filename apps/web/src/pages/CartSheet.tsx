@@ -46,7 +46,7 @@ export function CartSheet({ open, onClose, settings }: { open: boolean; onClose:
       });
       clearCart();
       onClose();
-      navigate(`/order/${order.public_id}`);
+      navigate(`/order/${order.public_id}`, { replace: true });
     } catch (err) {
       const code = err instanceof ApiError ? err.code ?? '' : '';
       setError(t(WAITER_ERR[code] ?? 'err.generic'));
@@ -98,7 +98,7 @@ export function CartSheet({ open, onClose, settings }: { open: boolean; onClose:
                 disabled={tooLow}
                 onClick={() => {
                   onClose();
-                  navigate('/checkout');
+                  navigate('/checkout', { replace: true });
                 }}
               >
                 {t('checkout.title')} · {money(subtotal + fee)}
