@@ -6,7 +6,8 @@ import { migrate } from './migrate.js';
 import { createPool, type Db } from './pool.js';
 import { randomId } from '../utils/http.js';
 import { CROISSANT_DRINKS, DRINK_PRICE_FIXES } from './drinks-data.js';
-import { CROISSANT_MENU, DISH_IMAGES } from './menu-data.js';
+import type { QueryResult } from 'pg';
+import { CROISSANT_FOOD, FOOD_MENU_BACKUP, FOOD_MENU_MARKER } from './food-data.js';
 
 /** Создаёт первого администратора, если пользователей ещё нет. */
 export async function seedAdmin(db: Db) {
@@ -130,17 +131,9 @@ export async function seedDemo(db: Db) {
 export async function seedCroissant(db: Db) {
   const { rows } = await db.query('SELECT COUNT(*)::int AS n FROM categories');
   if (rows[0].n > 0) return false;
-  let cs = 0;
-  for (const cat of CROISSANT_MENU) {
-    const c = (await db.query('INSERT INTO categories(name_ru,name_kk,sort) VALUES ($1,$2,$3) RETURNING id', [cat.ru, cat.kk, cs++])).rows[0];
-    let is = 0;
-    for (const [name, price, desc, flag] of cat.dishes) {
-      await db.query(
-        `INSERT INTO menu_items(category_id,name_ru,name_kk,desc_ru,desc_kk,price,weight,popular,sort) VALUES ($1,$2,$3,$4,$5,$6,'',$7,$8)`,
-        [c.id, name, name, desc ?? '', desc ?? '', price, flag === 'top', is++],
-      );
-    }
-  }
+  const run: Run = (text, params = []) => db.query(text, params);
+  await insertFood(run);
+  await markFoodMenuDone(run);
   for (let n = 1; n <= 10; n++) {
     await db.query('INSERT INTO tables(number,label,code) VALUES ($1,$2,$3)', [n, '', randomId(8)]);
   }
@@ -151,10 +144,78 @@ export async function seedCroissant(db: Db) {
   return true;
 }
 
-/** Проставляет фото блюдам, у которых его ещё нет (фото, загруженные в админке, не трогаем). */
-export async function syncMenuImages(db: Db) {
-  for (const [name, url] of Object.entries(DISH_IMAGES)) {
-    await db.query(`UPDATE menu_items SET image_url=$1 WHERE name_ru=$2 AND (image_url IS NULL OR image_url='')`, [url, name]);
+/** Запрос к базе: либо пул, либо клиент внутри транзакции. */
+type Run = (text: string, params?: unknown[]) => Promise<QueryResult>;
+
+/** Вставляет еду из food-data.ts (категории с sort от 0). Возвращает число блюд. */
+async function insertFood(run: Run): Promise<number> {
+  let count = 0;
+  let cs = 0;
+  for (const cat of CROISSANT_FOOD) {
+    const c = (await run('INSERT INTO categories(name_ru,name_kk,sort) VALUES ($1,$2,$3) RETURNING id', [cat.ru, cat.kk, cs++])).rows[0];
+    let is = 0;
+    for (const d of cat.items) {
+      await run(
+        `INSERT INTO menu_items(category_id,name_ru,name_kk,price,weight,image_url,popular,sort) VALUES ($1,$2,$2,$3,$4,$5,$6,$7)`,
+        [c.id, d.name, d.price, d.weight ?? '', d.image ?? '', d.popular === true, is++],
+      );
+      count++;
+    }
+  }
+  return count;
+}
+
+async function putSetting(run: Run, key: string, value: unknown) {
+  await run(`INSERT INTO settings(key,value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value`, [key, JSON.stringify(value)]);
+}
+
+const markFoodMenuDone = (run: Run) => putSetting(run, FOOD_MENU_MARKER, { at: new Date().toISOString() });
+
+/**
+ * Один раз заменяет всю еду на новое меню из food-data.ts.
+ * Напитки (категории из drinks-data.ts), столы, настройки и история заказов не трогаются.
+ * Старые категории и блюда перед удалением сохраняются копией в settings (ключ food_menu_backup_*),
+ * чтобы их можно было вернуть. После замены правки из админки не затираются: повторно функция ничего не делает.
+ */
+export async function replaceFoodMenu(db: Db): Promise<boolean> {
+  if ((await db.query('SELECT 1 FROM settings WHERE key=$1', [FOOD_MENU_MARKER])).rowCount) return false;
+  const drinkCategories = CROISSANT_DRINKS.map((c) => c.ru);
+  const client = await db.connect();
+  const run: Run = (text, params = []) => client.query(text, params);
+  try {
+    await run('BEGIN');
+    // Напиток, который случайно лежит в «еде» (то же название), переносим к напиткам, чтобы он не пропал вместе со старой едой.
+    for (const cat of CROISSANT_DRINKS) {
+      const target = (await run('SELECT id FROM categories WHERE name_ru=$1', [cat.ru])).rows[0];
+      if (!target) continue;
+      for (const d of cat.items) await run('UPDATE menu_items SET category_id=$1 WHERE name_ru=$2 AND category_id<>$1', [target.id, d.name]);
+    }
+    const cats = (await run('SELECT id,name_ru,name_kk,sort,active FROM categories WHERE NOT (name_ru = ANY($1)) ORDER BY sort,id', [drinkCategories])).rows;
+    const ids = cats.map((c) => c.id as number);
+    if (ids.length > 0) {
+      const items = (
+        await run(
+          `SELECT id,category_id,name_ru,name_kk,desc_ru,desc_kk,price,weight,image_url,available,popular,sort
+             FROM menu_items WHERE category_id = ANY($1) ORDER BY category_id,sort,id`,
+          [ids],
+        )
+      ).rows;
+      await putSetting(run, FOOD_MENU_BACKUP, { categories: cats, items });
+      await run('DELETE FROM menu_items WHERE category_id = ANY($1)', [ids]);
+      await run('DELETE FROM categories WHERE id = ANY($1)', [ids]);
+    }
+    await insertFood(run);
+    // Еда идёт первой, категории напитков следуют за ней в прежнем порядке.
+    const rest = (await run('SELECT id FROM categories WHERE name_ru = ANY($1) ORDER BY sort,id', [drinkCategories])).rows;
+    for (const [i, r] of rest.entries()) await run('UPDATE categories SET sort=$1 WHERE id=$2', [CROISSANT_FOOD.length + i, r.id]);
+    await markFoodMenuDone(run);
+    await run('COMMIT');
+    return true;
+  } catch (e) {
+    await run('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
   }
 }
 
