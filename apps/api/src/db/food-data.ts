@@ -41,7 +41,7 @@ export const CROISSANT_FOOD: FoodCategory[] = [
       { name: 'Лёгкий завтрак', price: 2690, image: img('light-breakfast') },
       { name: 'Картофельные вафли с креветками', price: 2190, image: img('potato-waffles-shrimp') },
       { name: 'Шакшука', price: 2290, image: img('shakshuka'), popular: true },
-      { name: 'Омлет с курицей', price: 2490 },
+      { name: 'Омлет с курицей', price: 2490, image: '/menu/food/omelet-chicken.jpg' },
       { name: 'Сырный омлет', price: 2290, image: '/menu/food/omelet-cheese.jpg' },
     ],
   },
@@ -71,7 +71,7 @@ export const CROISSANT_FOOD: FoodCategory[] = [
     kk: 'Салаттар',
     items: [
       { name: 'Греческий салат', price: 2690, image: '/menu/food/salad-greek.jpg' },
-      { name: 'Салат с хрустящим баклажаном и страчателлой', price: 2590 },
+      { name: 'Салат с хрустящим баклажаном и страчателлой', price: 2590, image: '/menu/food/salad-eggplant.jpg' },
       { name: 'Зелёный салат с авокадо', price: 1890, image: '/menu/food/salad-avocado.jpg' },
       { name: 'Цезарь с курицей', price: 2390 },
     ],
