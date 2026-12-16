@@ -105,7 +105,7 @@ export const CROISSANT_FOOD: FoodCategory[] = [
       { name: 'Стейк из сёмги со сливочно-грибным соусом', price: 5690, image: '/menu/food/salmon-steak.jpg' },
       { name: 'Бефстроганов со сливочным соусом и картофельным пюре', price: 3590 },
       { name: 'Куриный шницель в томатном соусе и сыром', price: 3290 },
-      { name: 'Рис с курицей', price: 2990 },
+      { name: 'Рис с курицей', price: 2990, image: '/menu/food/rice-chicken.jpg' },
       { name: 'Куриный шницель с салатом цезарь', price: 2690, image: '/menu/food/schnitzel-caesar.jpg' },
       { name: 'Курица в соусе терияки', price: 2690, image: '/menu/food/chicken-teriyaki.jpg' },
       { name: 'Гуйру лагман', price: 2790, image: '/menu/food/lagman-guiru.jpg' },
