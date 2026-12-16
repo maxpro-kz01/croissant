@@ -1,16 +1,20 @@
 import { useMemo, useState } from 'react';
+import { LikeButton } from '../components/LikeButton';
 import { Mark } from '../components/Logo';
+import { Pairings } from '../components/Pairings';
+import { Reviews } from '../components/Reviews';
 import { Sheet } from '../components/Sheet';
 import { Stepper } from '../components/Stepper';
 import { useT } from '../hooks';
 import { money, pick } from '../i18n';
 import { useApp } from '../store';
-import type { MenuItem } from '../types';
+import { DRINK_CATEGORIES, pairDrinks } from '../quickAdd';
+import type { Category, MenuItem } from '../types';
 
-export function ItemSheet({ item, onClose }: { item: MenuItem | null; onClose: () => void }) {
+export function ItemSheet({ item, categories, onClose, onOpen }: { item: MenuItem | null; categories: Category[]; onClose: () => void; onOpen: (i: MenuItem) => void }) {
   return (
     <Sheet open={!!item} onClose={onClose} title={item ? pickName(item) : ''} footer={null}>
-      {item && <ItemBody key={item.id} item={item} onClose={onClose} />}
+      {item && <ItemBody key={item.id} item={item} categories={categories} onClose={onClose} onOpen={onOpen} />}
     </Sheet>
   );
 }
@@ -19,7 +23,7 @@ function pickName(item: MenuItem) {
   return useApp.getState().lang === 'kk' && item.name_kk ? item.name_kk : item.name_ru;
 }
 
-function ItemBody({ item, onClose }: { item: MenuItem; onClose: () => void }) {
+function ItemBody({ item, categories, onClose, onOpen }: { item: MenuItem; categories: Category[]; onClose: () => void; onOpen: (i: MenuItem) => void }) {
   const t = useT();
   const lang = useApp((s) => s.lang);
   const addLine = useApp((s) => s.addLine);
@@ -35,6 +39,8 @@ function ItemBody({ item, onClose }: { item: MenuItem; onClose: () => void }) {
     [item.groups, chosen],
   );
   const unit = item.price + picked.reduce((s, m) => s + m.price_delta, 0);
+  const isDrink = useMemo(() => categories.some((c) => DRINK_CATEGORIES.has(c.name_ru) && c.items.some((i) => i.id === item.id)), [categories, item.id]);
+  const drinks = useMemo(() => (isDrink ? [] : pairDrinks(item, categories)), [isDrink, item, categories]);
   const missing = item.groups.some((g) => g.required && (chosen[g.id] ?? []).length === 0);
 
   const toggle = (gid: number, mid: number, multi: boolean) =>
@@ -61,7 +67,10 @@ function ItemBody({ item, onClose }: { item: MenuItem; onClose: () => void }) {
 
   return (
     <>
-      <div className="item-hero">{item.image_url ? <img src={item.image_url} alt="" /> : <Mark size={120} />}</div>
+      <div className="item-hero">
+        {item.image_url ? <img src={item.image_url} alt="" /> : <Mark size={120} />}
+        <LikeButton itemId={item.id} base={item.like_count ?? 0} className="like--hero" />
+      </div>
       {pick(lang, item, 'desc') && <p style={{ color: 'var(--ink-soft)' }}>{pick(lang, item, 'desc')}</p>}
       {item.weight && <p className="hint" style={{ marginTop: 6 }}>{item.weight}</p>}
 
@@ -111,6 +120,9 @@ function ItemBody({ item, onClose }: { item: MenuItem; onClose: () => void }) {
           {t('item.add_for', { sum: money(unit * qty) })}
         </button>
       </div>
+
+      {!isDrink && <Pairings drinks={drinks} onOpen={onOpen} />}
+      <Reviews itemId={item.id} count={item.comment_count ?? 0} />
     </>
   );
 }

@@ -21147,11 +21147,11 @@ var require_router = __commonJS({
     var slice = Array.prototype.slice;
     var flatten = Array.prototype.flat;
     var methods = METHODS.map((method) => method.toLowerCase());
-    module.exports = Router10;
+    module.exports = Router11;
     module.exports.Route = Route;
-    function Router10(options) {
-      if (!(this instanceof Router10)) {
-        return new Router10(options);
+    function Router11(options) {
+      if (!(this instanceof Router11)) {
+        return new Router11(options);
       }
       const opts = options || {};
       function router(req, res, next) {
@@ -21165,9 +21165,9 @@ var require_router = __commonJS({
       router.stack = [];
       return router;
     }
-    Router10.prototype = function() {
+    Router11.prototype = function() {
     };
-    Router10.prototype.param = function param(name, fn) {
+    Router11.prototype.param = function param(name, fn) {
       if (!name) {
         throw new TypeError("argument name is required");
       }
@@ -21187,7 +21187,7 @@ var require_router = __commonJS({
       params.push(fn);
       return this;
     };
-    Router10.prototype.handle = function handle(req, res, callback) {
+    Router11.prototype.handle = function handle(req, res, callback) {
       if (!callback) {
         throw new TypeError("argument callback is required");
       }
@@ -21314,7 +21314,7 @@ var require_router = __commonJS({
         }
       }
     };
-    Router10.prototype.use = function use(handler) {
+    Router11.prototype.use = function use(handler) {
       let offset = 0;
       let path = "/";
       if (typeof handler !== "function") {
@@ -21347,7 +21347,7 @@ var require_router = __commonJS({
       }
       return this;
     };
-    Router10.prototype.route = function route(path) {
+    Router11.prototype.route = function route(path) {
       const route2 = new Route(path);
       const layer = new Layer(path, {
         sensitive: this.caseSensitive,
@@ -21362,7 +21362,7 @@ var require_router = __commonJS({
       return route2;
     };
     methods.concat("all").forEach(function(method) {
-      Router10.prototype[method] = function(path) {
+      Router11.prototype[method] = function(path) {
         const route = this.route(path);
         route[method].apply(route, slice.call(arguments, 1));
         return this;
@@ -21545,7 +21545,7 @@ var require_application = __commonJS({
     var compileTrust = require_utils3().compileTrust;
     var resolve = __require("node:path").resolve;
     var once = require_once();
-    var Router10 = require_router();
+    var Router11 = require_router();
     var slice = Array.prototype.slice;
     var flatten = Array.prototype.flat;
     var app2 = exports = module.exports = {};
@@ -21561,7 +21561,7 @@ var require_application = __commonJS({
         enumerable: true,
         get: function getrouter() {
           if (router === null) {
-            router = new Router10({
+            router = new Router11({
               caseSensitive: this.enabled("case sensitive routing"),
               strict: this.enabled("strict routing")
             });
@@ -24161,7 +24161,7 @@ var require_express = __commonJS({
     var EventEmitter = __require("node:events").EventEmitter;
     var mixin = require_merge_descriptors();
     var proto = require_application();
-    var Router10 = require_router();
+    var Router11 = require_router();
     var req = require_request();
     var res = require_response();
     exports = module.exports = createApplication;
@@ -24183,8 +24183,8 @@ var require_express = __commonJS({
     exports.application = proto;
     exports.request = req;
     exports.response = res;
-    exports.Route = Router10.Route;
-    exports.Router = Router10;
+    exports.Route = Router11.Route;
+    exports.Router = Router11;
     exports.json = bodyParser.json;
     exports.raw = bodyParser.raw;
     exports.static = require_serve_static();
@@ -40595,7 +40595,7 @@ var require_lib6 = __commonJS({
 
 // apps/api/src/app.ts
 var import_cors = __toESM(require_lib(), 1);
-var import_express10 = __toESM(require_express2(), 1);
+var import_express11 = __toESM(require_express2(), 1);
 
 // node_modules/helmet/index.mjs
 var dashify = (str) => str.replace(/[A-Z]/g, (capitalLetter) => "-" + capitalLetter.toLowerCase());
@@ -61011,8 +61011,88 @@ function adminImagesRouter(db2) {
   return r;
 }
 
-// apps/api/src/modules/menu/routes.ts
+// apps/api/src/modules/feedback/routes.ts
 var import_express2 = __toESM(require_express2(), 1);
+var clientId = external_exports.string().min(8).max(64).regex(/^[A-Za-z0-9_-]+$/);
+var likeSchema = external_exports.object({ client_id: clientId, liked: external_exports.boolean() });
+var commentSchema = external_exports.object({
+  client_id: clientId,
+  author: external_exports.string().trim().max(40).default(""),
+  body: external_exports.string().trim().min(1).max(300)
+});
+var MAX_COMMENTS_PER_HOUR = 5;
+async function ensureItem(db2, id) {
+  if (!Number.isInteger(id)) throw new HttpError(400, "Bad id");
+  const r = await db2.query("SELECT 1 FROM menu_items WHERE id = $1", [id]);
+  if (!r.rowCount) throw new HttpError(404, "Not found");
+}
+function publicFeedbackRouter(db2) {
+  const r = (0, import_express2.Router)();
+  r.post("/items/:id/like", async (req, res) => {
+    const id = Number(req.params.id);
+    const body = parse3(likeSchema, req.body);
+    await ensureItem(db2, id);
+    if (body.liked) {
+      await db2.query("INSERT INTO item_likes(item_id, client_id) VALUES ($1,$2) ON CONFLICT DO NOTHING", [id, body.client_id]);
+    } else {
+      await db2.query("DELETE FROM item_likes WHERE item_id = $1 AND client_id = $2", [id, body.client_id]);
+    }
+    const c = await db2.query("SELECT count(*)::int AS n FROM item_likes WHERE item_id = $1", [id]);
+    res.json({ likes: c.rows[0].n, liked: body.liked });
+  });
+  r.get("/likes/mine", async (req, res) => {
+    const cid = parse3(clientId, String(req.query.client_id ?? ""));
+    const rows = (await db2.query("SELECT item_id FROM item_likes WHERE client_id = $1", [cid])).rows;
+    res.json({ item_ids: rows.map((x) => x.item_id) });
+  });
+  r.get("/items/:id/comments", async (req, res) => {
+    const id = Number(req.params.id);
+    await ensureItem(db2, id);
+    const rows = (await db2.query(
+      "SELECT id, author, body, created_at FROM item_comments WHERE item_id = $1 ORDER BY id DESC LIMIT 50",
+      [id]
+    )).rows;
+    res.json({ comments: rows });
+  });
+  r.post("/items/:id/comments", async (req, res) => {
+    const id = Number(req.params.id);
+    const body = parse3(commentSchema, req.body);
+    await ensureItem(db2, id);
+    const recent = await db2.query(
+      `SELECT count(*)::int AS n FROM item_comments WHERE client_id = $1 AND created_at > now() - interval '1 hour'`,
+      [body.client_id]
+    );
+    if (recent.rows[0].n >= MAX_COMMENTS_PER_HOUR) throw new HttpError(429, "Too many comments", "rate_limit");
+    const ins = await db2.query(
+      "INSERT INTO item_comments(item_id, client_id, author, body) VALUES ($1,$2,$3,$4) RETURNING id, author, body, created_at",
+      [id, body.client_id, body.author, body.body]
+    );
+    res.status(201).json(ins.rows[0]);
+  });
+  return r;
+}
+function adminFeedbackRouter(db2) {
+  const r = (0, import_express2.Router)();
+  r.use("/comments", requireAuth(["admin"]));
+  r.get("/comments", async (_req, res) => {
+    const rows = (await db2.query(
+      `SELECT c.id, c.item_id, i.name_ru AS item_name, c.author, c.body, c.created_at
+           FROM item_comments c JOIN menu_items i ON i.id = c.item_id
+          ORDER BY c.id DESC LIMIT 200`
+    )).rows;
+    res.json({ comments: rows });
+  });
+  r.delete("/comments/:id", async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) throw new HttpError(400, "Bad id");
+    await db2.query("DELETE FROM item_comments WHERE id = $1", [id]);
+    res.status(204).end();
+  });
+  return r;
+}
+
+// apps/api/src/modules/menu/routes.ts
+var import_express3 = __toESM(require_express2(), 1);
 
 // apps/api/src/services/settings.ts
 var DEFAULT_SETTINGS = {
@@ -61113,6 +61193,12 @@ async function loadMenu(db2, includeHidden = false) {
   const items = (await db2.query("SELECT * FROM menu_items ORDER BY sort, id")).rows;
   const groups = (await db2.query("SELECT * FROM modifier_groups ORDER BY sort, id")).rows;
   const mods = (await db2.query("SELECT * FROM modifiers ORDER BY sort, id")).rows;
+  const likes = new Map(
+    (await db2.query("SELECT item_id, count(*)::int AS n FROM item_likes GROUP BY item_id")).rows.map((r) => [r.item_id, r.n])
+  );
+  const comments = new Map(
+    (await db2.query("SELECT item_id, count(*)::int AS n FROM item_comments GROUP BY item_id")).rows.map((r) => [r.item_id, r.n])
+  );
   const groupsByItem = /* @__PURE__ */ new Map();
   for (const g of groups) {
     const arr = groupsByItem.get(g.item_id) ?? [];
@@ -61121,7 +61207,7 @@ async function loadMenu(db2, includeHidden = false) {
   }
   return cats.map((c) => ({
     ...c,
-    items: items.filter((i) => i.category_id === c.id).map((i) => ({ ...i, groups: groupsByItem.get(i.id) ?? [] }))
+    items: items.filter((i) => i.category_id === c.id).map((i) => ({ ...i, groups: groupsByItem.get(i.id) ?? [], like_count: likes.get(i.id) ?? 0, comment_count: comments.get(i.id) ?? 0 }))
   }));
 }
 async function saveGroups(db2, itemId, groups) {
@@ -61145,7 +61231,7 @@ async function saveGroups(db2, itemId, groups) {
   }
 }
 function publicMenuRouter(db2) {
-  const r = (0, import_express2.Router)();
+  const r = (0, import_express3.Router)();
   r.get("/menu", async (_req, res) => {
     const settings = await getSettings(db2);
     const categories = (await loadMenu(db2)).filter((c) => c.items.length > 0);
@@ -61167,7 +61253,7 @@ function publicMenuRouter(db2) {
   return r;
 }
 function adminMenuRouter(db2) {
-  const r = (0, import_express2.Router)();
+  const r = (0, import_express3.Router)();
   r.use(["/menu", "/categories", "/items", "/banners"], requireAuth(["admin"]));
   r.get("/menu", async (_req, res) => res.json({ categories: await loadMenu(db2, true) }));
   r.post("/categories", async (req, res) => {
@@ -61253,7 +61339,7 @@ function adminMenuRouter(db2) {
 }
 
 // apps/api/src/modules/orders/routes.ts
-var import_express3 = __toESM(require_express2(), 1);
+var import_express4 = __toESM(require_express2(), 1);
 
 // node_modules/express-rate-limit/dist/index.mjs
 var import_ip_address = __toESM(require_ip_address(), 1);
@@ -62571,7 +62657,7 @@ var ORDER_SELECT = `
       'modifiers', i.modifiers, 'comment', i.comment) ORDER BY i.id) FROM order_items i WHERE i.order_id = o.id), '[]'::json) AS items
   FROM orders o LEFT JOIN tables t ON t.id = o.table_id`;
 function publicOrdersRouter(db2, hub, limitPerMinute = 15) {
-  const r = (0, import_express3.Router)();
+  const r = (0, import_express4.Router)();
   const limiter = rate_limit_default({ windowMs: 6e4, limit: limitPerMinute, standardHeaders: true, legacyHeaders: false });
   r.post("/orders", limiter, async (req, res) => {
     const input2 = parse3(orderSchema, req.body);
@@ -62609,7 +62695,7 @@ var closeTableSchema = external_exports.object({
 var statusSchema = external_exports.object({ status: external_exports.enum(["new", "preparing", "ready", "done", "cancelled"]) });
 var paymentStatusSchema = external_exports.object({ payment_status: external_exports.enum(["unpaid", "pending", "paid", "failed"]) });
 function adminOrdersRouter(db2, hub) {
-  const r = (0, import_express3.Router)();
+  const r = (0, import_express4.Router)();
   r.get("/stream", requireAuth(), (req, res) => hub.subscribe(req, res));
   r.get("/pulse", requireAuth(), async (_req, res) => {
     const row = (await db2.query(`SELECT COALESCE(MAX(id),0)::int AS max_id, COALESCE(MAX(updated_at), 'epoch')::text AS last FROM orders`)).rows[0];
@@ -64430,7 +64516,7 @@ var bcryptjs_default = {
 };
 
 // apps/api/src/modules/auth/routes.ts
-var import_express4 = __toESM(require_express2(), 1);
+var import_express5 = __toESM(require_express2(), 1);
 var loginSchema = external_exports.object({ username: external_exports.string().min(1).max(60), password: external_exports.string().min(1).max(200) });
 var userSchema = external_exports.object({
   username: external_exports.string().min(3).max(60),
@@ -64438,7 +64524,7 @@ var userSchema = external_exports.object({
   role: external_exports.enum(["admin", "staff"])
 });
 function authRouter(db2, loginLimitPerMinute = 10) {
-  const r = (0, import_express4.Router)();
+  const r = (0, import_express5.Router)();
   const limiter = rate_limit_default({ windowMs: 6e4, limit: loginLimitPerMinute, standardHeaders: true, legacyHeaders: false });
   r.post("/auth/login", limiter, async (req, res) => {
     const { username, password } = parse3(loginSchema, req.body);
@@ -64472,12 +64558,12 @@ function authRouter(db2, loginLimitPerMinute = 10) {
 }
 
 // apps/api/src/modules/tables/routes.ts
-var import_express5 = __toESM(require_express2(), 1);
+var import_express6 = __toESM(require_express2(), 1);
 var import_qrcode = __toESM(require_lib4(), 1);
 var tableSchema = external_exports.object({ number: external_exports.number().int().min(1).max(999), label: external_exports.string().max(40).default("") });
 var tableLink = (code) => `${env.publicUrl.replace(/\/$/, "")}/?t=${code}`;
 function publicTablesRouter(db2) {
-  const r = (0, import_express5.Router)();
+  const r = (0, import_express6.Router)();
   r.get("/tables/:code", async (req, res) => {
     const t = (await db2.query("SELECT number, label FROM tables WHERE code = $1", [req.params.code])).rows[0];
     if (!t) throw new HttpError(404, "Unknown table", "table_unknown");
@@ -64486,7 +64572,7 @@ function publicTablesRouter(db2) {
   return r;
 }
 function adminTablesRouter(db2) {
-  const r = (0, import_express5.Router)();
+  const r = (0, import_express6.Router)();
   r.use("/tables", requireAuth(["admin"]));
   r.get("/tables", async (_req, res) => {
     const rows = (await db2.query("SELECT * FROM tables ORDER BY number")).rows;
@@ -64521,7 +64607,7 @@ function adminTablesRouter(db2) {
 }
 
 // apps/api/src/modules/shifts/routes.ts
-var import_express6 = __toESM(require_express2(), 1);
+var import_express7 = __toESM(require_express2(), 1);
 var openSchema = external_exports.object({ opening_cash: external_exports.number().int().min(0).default(0) });
 var closeSchema = external_exports.object({ closing_cash: external_exports.number().int().min(0), note: external_exports.string().max(300).default("") });
 var entrySchema = external_exports.object({ kind: external_exports.enum(["in", "out"]), amount: external_exports.number().int().min(1), note: external_exports.string().max(200).default("") });
@@ -64562,7 +64648,7 @@ async function summarize(db2, shiftId) {
   };
 }
 function shiftsRouter(db2) {
-  const r = (0, import_express6.Router)();
+  const r = (0, import_express7.Router)();
   r.use("/shifts", requireAuth());
   r.get("/shifts/current", async (_req, res) => {
     const s = (await db2.query("SELECT id FROM shifts WHERE closed_at IS NULL ORDER BY id DESC LIMIT 1")).rows[0];
@@ -64610,7 +64696,7 @@ function shiftsRouter(db2) {
 }
 
 // apps/api/src/modules/reports/routes.ts
-var import_express7 = __toESM(require_express2(), 1);
+var import_express8 = __toESM(require_express2(), 1);
 var TZ2 = "Asia/Qyzylorda";
 var rangeSchema = external_exports.object({
   from: external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
@@ -64637,7 +64723,7 @@ async function build(db2, from, to) {
   return { from, to, ...totals, by_day: byDay, by_type: byType, by_payment: byPayment, top_items: topItems };
 }
 function reportsRouter(db2) {
-  const r = (0, import_express7.Router)();
+  const r = (0, import_express8.Router)();
   r.use("/reports", requireAuth(["admin"]));
   r.get("/reports", async (req, res) => {
     const q = parse3(rangeSchema, req.query);
@@ -64663,7 +64749,7 @@ function reportsRouter(db2) {
 }
 
 // apps/api/src/modules/settings/routes.ts
-var import_express8 = __toESM(require_express2(), 1);
+var import_express9 = __toESM(require_express2(), 1);
 var time3 = external_exports.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 var settingsPatch = external_exports.object({
   brand: external_exports.object({ name: external_exports.string().max(60), instagram: external_exports.string().max(60), address: external_exports.string().max(200), phone: external_exports.string().max(30) }),
@@ -64681,7 +64767,7 @@ var settingsPatch = external_exports.object({
   service: external_exports.object({ enabled: external_exports.boolean(), percent: external_exports.number().min(0).max(50) })
 }).partial();
 function settingsRouter(db2) {
-  const r = (0, import_express8.Router)();
+  const r = (0, import_express9.Router)();
   r.use("/settings", requireAuth(["admin"]));
   r.get("/settings", async (_req, res) => res.json(await getSettings(db2)));
   r.put("/settings", async (req, res) => {
@@ -64692,7 +64778,7 @@ function settingsRouter(db2) {
 }
 
 // apps/api/src/modules/payments/routes.ts
-var import_express9 = __toESM(require_express2(), 1);
+var import_express10 = __toESM(require_express2(), 1);
 var hookSchema = external_exports.object({ external_id: external_exports.string().min(1), status: external_exports.enum(["paid", "failed"]) });
 async function applyPayment(db2, hub, externalId, status) {
   const pay = (await db2.query("SELECT * FROM payments WHERE external_id = $1", [externalId])).rows[0];
@@ -64703,8 +64789,8 @@ async function applyPayment(db2, hub, externalId, status) {
   return order;
 }
 function paymentsRouter(db2, hub, allowMock) {
-  const r = (0, import_express9.Router)();
-  r.post("/payments/webhook", import_express9.default.text({ type: "*/*" }), async (req, res) => {
+  const r = (0, import_express10.Router)();
+  r.post("/payments/webhook", import_express10.default.text({ type: "*/*" }), async (req, res) => {
     const raw = typeof req.body === "string" ? req.body : "";
     if (!verifyWebhookSignature(raw, req.header("x-signature"))) throw new HttpError(401, "Bad signature");
     let json2;
@@ -64759,18 +64845,19 @@ data: ${JSON.stringify(data)}
 
 // apps/api/src/app.ts
 function createApp({ db: db2, hub = new Hub(), orderLimitPerMinute, loginLimitPerMinute }) {
-  const app2 = (0, import_express10.default)();
+  const app2 = (0, import_express11.default)();
   app2.set("trust proxy", 1);
   app2.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: "cross-origin" } }));
   app2.use((0, import_cors.default)({ origin: env.corsOrigin, credentials: false }));
-  const api = import_express10.default.Router();
+  const api = import_express11.default.Router();
   api.use(paymentsRouter(db2, hub, env.paymentProvider === "mock"));
-  api.use(import_express10.default.json({ limit: "200kb" }));
+  api.use(import_express11.default.json({ limit: "200kb" }));
   api.get("/health", async (_req, res) => {
     await db2.query("SELECT 1");
     res.json({ ok: true });
   });
   api.use(publicMenuRouter(db2));
+  api.use(publicFeedbackRouter(db2));
   api.use(publicImagesRouter(db2));
   api.use(publicTablesRouter(db2));
   api.use(publicOrdersRouter(db2, hub, orderLimitPerMinute));
@@ -64778,6 +64865,7 @@ function createApp({ db: db2, hub = new Hub(), orderLimitPerMinute, loginLimitPe
   api.use("/admin", adminOrdersRouter(db2, hub));
   api.use("/admin", adminMenuRouter(db2));
   api.use("/admin", adminImagesRouter(db2));
+  api.use("/admin", adminFeedbackRouter(db2));
   api.use("/admin", adminTablesRouter(db2));
   api.use("/admin", shiftsRouter(db2));
   api.use("/admin", reportsRouter(db2));

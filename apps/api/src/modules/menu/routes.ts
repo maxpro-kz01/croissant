@@ -55,6 +55,12 @@ export async function loadMenu(db: Db, includeHidden = false) {
   const items = (await db.query('SELECT * FROM menu_items ORDER BY sort, id')).rows;
   const groups = (await db.query('SELECT * FROM modifier_groups ORDER BY sort, id')).rows;
   const mods = (await db.query('SELECT * FROM modifiers ORDER BY sort, id')).rows;
+  const likes = new Map<number, number>(
+    (await db.query('SELECT item_id, count(*)::int AS n FROM item_likes GROUP BY item_id')).rows.map((r) => [r.item_id, r.n]),
+  );
+  const comments = new Map<number, number>(
+    (await db.query('SELECT item_id, count(*)::int AS n FROM item_comments GROUP BY item_id')).rows.map((r) => [r.item_id, r.n]),
+  );
   const groupsByItem = new Map<number, unknown[]>();
   for (const g of groups) {
     const arr = groupsByItem.get(g.item_id) ?? [];
@@ -63,7 +69,9 @@ export async function loadMenu(db: Db, includeHidden = false) {
   }
   return cats.map((c) => ({
     ...c,
-    items: items.filter((i) => i.category_id === c.id).map((i) => ({ ...i, groups: groupsByItem.get(i.id) ?? [] })),
+    items: items
+      .filter((i) => i.category_id === c.id)
+      .map((i) => ({ ...i, groups: groupsByItem.get(i.id) ?? [], like_count: likes.get(i.id) ?? 0, comment_count: comments.get(i.id) ?? 0 })),
   }));
 }
 

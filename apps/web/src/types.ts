@@ -31,6 +31,8 @@ export interface MenuItem {
   available: boolean;
   popular: boolean;
   sort: number;
+  like_count?: number;
+  comment_count?: number;
   groups: ModifierGroup[];
 }
 export interface Category {

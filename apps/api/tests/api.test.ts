@@ -450,3 +450,40 @@ describe('админка меню и настройки', () => {
     expect(o.body.whatsapp.url).toContain('wa.me/77011234567');
   });
 });
+
+describe('лайки и комментарии', () => {
+  const cid = 'device-test-0001';
+  const firstItem = async () => {
+    const m = await c.http.get('/api/menu').expect(200);
+    return m.body.categories.flatMap((x: any) => x.items)[0];
+  };
+
+  it('лайк один на устройство, счётчик общий, снять лайк можно', async () => {
+    const item = await firstItem();
+    const a = await c.http.post(`/api/items/${item.id}/like`).send({ client_id: cid, liked: true }).expect(200);
+    const b = await c.http.post(`/api/items/${item.id}/like`).send({ client_id: cid, liked: true }).expect(200);
+    expect(b.body.likes).toBe(a.body.likes);
+    await c.http.post(`/api/items/${item.id}/like`).send({ client_id: 'device-test-0002', liked: true }).expect(200);
+    const mine = await c.http.get(`/api/likes/mine?client_id=${cid}`).expect(200);
+    expect(mine.body.item_ids).toContain(item.id);
+    const menu = await firstItem();
+    expect(menu.like_count).toBe(2);
+    const off = await c.http.post(`/api/items/${item.id}/like`).send({ client_id: cid, liked: false }).expect(200);
+    expect(off.body.likes).toBe(1);
+  });
+
+  it('комментарии: добавление, список, лимит, удаление только админом', async () => {
+    const item = await firstItem();
+    await c.http.post(`/api/items/${item.id}/comments`).send({ client_id: cid, body: '   ' }).expect(400);
+    const ok = await c.http.post(`/api/items/${item.id}/comments`).send({ client_id: cid, author: 'Айгерим', body: 'Очень вкусно' }).expect(201);
+    const list = await c.http.get(`/api/items/${item.id}/comments`).expect(200);
+    expect(list.body.comments[0]).toMatchObject({ author: 'Айгерим', body: 'Очень вкусно' });
+    for (let i = 0; i < 4; i++) await c.http.post(`/api/items/${item.id}/comments`).send({ client_id: cid, body: `ещё ${i}` }).expect(201);
+    await c.http.post(`/api/items/${item.id}/comments`).send({ client_id: cid, body: 'лишний' }).expect(429);
+    await c.http.get('/api/admin/comments').expect(401);
+    const adm = await c.http.get('/api/admin/comments').set('Authorization', `Bearer ${c.adminToken}`).expect(200);
+    expect(adm.body.comments.length).toBe(5);
+    await c.http.delete(`/api/admin/comments/${ok.body.id}`).expect(401);
+    await c.http.delete(`/api/admin/comments/${ok.body.id}`).set('Authorization', `Bearer ${c.adminToken}`).expect(204);
+  });
+});

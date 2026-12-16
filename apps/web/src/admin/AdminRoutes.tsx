@@ -4,6 +4,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import { api, auth } from '../api';
 import './admin.css';
 import { BillPopup } from './BillPopup';
+import { CommentsPage } from './CommentsPage';
 import { BoardPage } from './BoardPage';
 import { HallPage } from './HallPage';
 import { LoginPage, type AdminUser } from './LoginPage';
@@ -44,6 +45,7 @@ export default function AdminRoutes() {
         <NavLink to="/admin/hall">Зал</NavLink>
         <NavLink to="/admin/shifts">Смена</NavLink>
         {isAdmin && <NavLink to="/admin/menu">Меню</NavLink>}
+        {isAdmin && <NavLink to="/admin/comments">Отзывы</NavLink>}
         {isAdmin && <NavLink to="/admin/tables">Столы и QR</NavLink>}
         {isAdmin && <NavLink to="/admin/reports">Отчёты</NavLink>}
         {isAdmin && <NavLink to="/admin/settings">Настройки</NavLink>}
@@ -65,6 +67,7 @@ export default function AdminRoutes() {
           <Route path="hall" element={<HallPage />} />
           <Route path="shifts" element={<ShiftsPage />} />
           {isAdmin && <Route path="menu" element={<MenuEditorPage />} />}
+          {isAdmin && <Route path="comments" element={<CommentsPage />} />}
           {isAdmin && <Route path="tables" element={<TablesPage />} />}
           {isAdmin && <Route path="reports" element={<ReportsPage />} />}
           {isAdmin && <Route path="settings" element={<SettingsPage />} />}

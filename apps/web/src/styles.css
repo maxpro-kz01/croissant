@@ -1838,3 +1838,133 @@ button.item__plus:active {
   white-space: nowrap;
   pointer-events: none;
 }
+
+/* ——— Лайки, отзывы, «С этим выбирают» ——— */
+.item__pic,
+.item-hero {
+  position: relative;
+}
+.like {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #6b6b6b;
+  font: 600 13px var(--font-body, inherit);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+}
+.like svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.like--on {
+  color: var(--berry);
+}
+.like--on svg {
+  fill: currentColor;
+}
+.like--card {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  min-width: 30px;
+  height: 30px;
+}
+.like--hero {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+}
+.pair {
+  margin-top: 22px;
+}
+.pair h3,
+.rev h3 {
+  margin: 0 0 10px;
+  font: 600 17px var(--font-display, inherit);
+}
+.rev h3 small {
+  margin-left: 8px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+.pair__row {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  margin: 0 -20px;
+  padding: 0 20px 6px;
+  scrollbar-width: none;
+}
+.pair__row::-webkit-scrollbar {
+  display: none;
+}
+.pair__card {
+  flex: none;
+  width: 128px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pair__pic {
+  aspect-ratio: 1;
+  border-radius: 14px;
+  background: var(--cream);
+  overflow: hidden;
+}
+.pair__pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pair__name {
+  font-size: 13px;
+  line-height: 1.25;
+  min-height: 32px;
+}
+.pair__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.rev {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rev .btn {
+  align-self: flex-start;
+}
+.rev__err {
+  margin: 0;
+  color: var(--berry);
+  font-size: 13px;
+}
+.rev__list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.rev__list span {
+  color: var(--ink-soft);
+  font-size: 12px;
+  margin-left: 6px;
+}
+.rev__list p {
+  margin: 2px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

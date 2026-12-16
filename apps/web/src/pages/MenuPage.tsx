@@ -8,6 +8,8 @@ import { money, pick } from '../i18n';
 import { cartCount, cartSubtotal, useApp } from '../store';
 import type { Category, MenuItem, OrderType } from '../types';
 import { CartSheet } from './CartSheet';
+import { LikeButton } from '../components/LikeButton';
+import { useFeedback } from '../feedback';
 import { ItemSheet } from './ItemSheet';
 
 export function MenuPage() {
@@ -20,6 +22,7 @@ export function MenuPage() {
   const [cartOpen, setCartOpen] = useState(false);
   const sections = useRef<Record<number, HTMLElement | null>>({});
   const navigate = useNavigate();
+  useEffect(() => useFeedback.getState().sync(), []);
 
   // Двойной тап по логотипу открывает вход в админку (дальше нужен пароль).
   const lastLogoTap = useRef(0);
@@ -210,7 +213,7 @@ export function MenuPage() {
         </button>
       )}
 
-      <ItemSheet item={item} onClose={() => setItem(null)} />
+      <ItemSheet item={item} categories={data?.categories ?? []} onClose={() => setItem(null)} onOpen={setItem} />
       <CartSheet open={cartOpen} onClose={() => setCartOpen(false)} settings={settings} />
     </div>
   );
@@ -265,6 +268,7 @@ function ItemCard({ item, onOpen }: { item: MenuItem; onOpen: (i: MenuItem) => v
       <div className="item__pic">
         {item.image_url ? <img src={item.image_url} alt="" loading="lazy" /> : <Mark />}
         {item.popular && item.available && <span className="item__star">★</span>}
+        <LikeButton itemId={item.id} base={item.like_count ?? 0} className="like--card" />
       </div>
       <div className="item__text">
         <div className="item__name">{pick(lang, item, 'name')}</div>

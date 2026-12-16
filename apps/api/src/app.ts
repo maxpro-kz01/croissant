@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import { env } from './config/env.js';
 import type { Db } from './db/pool.js';
 import { adminImagesRouter, publicImagesRouter } from './modules/images/routes.js';
+import { adminFeedbackRouter, publicFeedbackRouter } from './modules/feedback/routes.js';
 import { adminMenuRouter, publicMenuRouter } from './modules/menu/routes.js';
 import { adminOrdersRouter, publicOrdersRouter } from './modules/orders/routes.js';
 import { authRouter } from './modules/auth/routes.js';
@@ -38,6 +39,7 @@ export function createApp({ db, hub = new Hub(), orderLimitPerMinute, loginLimit
     res.json({ ok: true });
   });
   api.use(publicMenuRouter(db));
+  api.use(publicFeedbackRouter(db));
   api.use(publicImagesRouter(db));
   api.use(publicTablesRouter(db));
   api.use(publicOrdersRouter(db, hub, orderLimitPerMinute));
@@ -45,6 +47,7 @@ export function createApp({ db, hub = new Hub(), orderLimitPerMinute, loginLimit
   api.use('/admin', adminOrdersRouter(db, hub));
   api.use('/admin', adminMenuRouter(db));
   api.use('/admin', adminImagesRouter(db));
+  api.use('/admin', adminFeedbackRouter(db));
   api.use('/admin', adminTablesRouter(db));
   api.use('/admin', shiftsRouter(db));
   api.use('/admin', reportsRouter(db));
