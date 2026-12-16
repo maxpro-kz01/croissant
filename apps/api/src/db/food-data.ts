@@ -70,9 +70,9 @@ export const CROISSANT_FOOD: FoodCategory[] = [
     ru: 'Салаты',
     kk: 'Салаттар',
     items: [
-      { name: 'Греческий салат', price: 2690 },
+      { name: 'Греческий салат', price: 2690, image: '/menu/food/salad-greek.jpg' },
       { name: 'Салат с хрустящим баклажаном и страчателлой', price: 2590 },
-      { name: 'Зелёный салат с авокадо', price: 1890 },
+      { name: 'Зелёный салат с авокадо', price: 1890, image: '/menu/food/salad-avocado.jpg' },
       { name: 'Цезарь с курицей', price: 2390 },
     ],
   },
@@ -90,9 +90,9 @@ export const CROISSANT_FOOD: FoodCategory[] = [
     kk: 'Сорпалар',
     items: [
       { name: 'Рамен с курицей', price: 2890 },
-      { name: 'Том Ям с морепродуктами', price: 3590 },
-      { name: 'Домашняя куриная лапша', price: 1290 },
-      { name: 'Пельмени домашние', price: 1890 },
+      { name: 'Том Ям с морепродуктами', price: 3590, image: '/menu/food/soup-tomyam.jpg' },
+      { name: 'Домашняя куриная лапша', price: 1290, image: '/menu/food/soup-noodle.jpg' },
+      { name: 'Пельмени домашние', price: 1890, image: '/menu/food/soup-dumplings.jpg' },
     ],
   },
   {
@@ -136,8 +136,8 @@ export const CROISSANT_FOOD: FoodCategory[] = [
     ru: 'Бургеры',
     kk: 'Бургерлер',
     items: [
-      { name: 'Мини бургер со сливочно-грибным соусом', price: 3790 },
-      { name: 'Сырный бургер с фри', price: 2990 },
+      { name: 'Мини бургер со сливочно-грибным соусом', price: 3790, image: '/menu/food/burger-mini.jpg' },
+      { name: 'Сырный бургер с фри', price: 2990, image: '/menu/food/burger-cheese.jpg' },
     ],
   },
   {
