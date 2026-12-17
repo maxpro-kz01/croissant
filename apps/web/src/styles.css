@@ -2031,7 +2031,7 @@ button.item__plus:active {
 }
 .drinks__stage {
   position: relative;
-  height: 150px;
+  height: 138px;
   overflow: hidden;
   touch-action: pan-y;
   user-select: none;
@@ -2045,23 +2045,22 @@ button.item__plus:active {
   top: 0;
   width: 80px;
   margin-left: -40px;
-  padding-top: 14px;
+  padding-top: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
   cursor: pointer;
-  transition: transform 0.55s var(--ease), opacity 0.55s var(--ease);
   -webkit-tap-highlight-color: transparent;
 }
 .drinks__pic {
   display: block;
-  width: 60px;
-  height: 60px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   overflow: hidden;
   background: #e6b5ad;
   box-shadow: 0 2px 6px rgba(61, 11, 11, 0.18);
-  transition: transform 0.55s var(--ease), box-shadow 0.4s;
+  transition: box-shadow 0.3s;
 }
 .drinks__item.is-center .drinks__pic {
   box-shadow: 0 0 0 3px var(--berry), 0 6px 14px rgba(107, 10, 10, 0.35);
@@ -2128,13 +2127,31 @@ button.item__plus:active {
   line-height: 1;
   cursor: pointer;
 }
-@media (prefers-reduced-motion: reduce) {
-  .drinks__item,
-  .drinks__pic {
-    transition: none;
-  }
+
+/* Переключатель «Доставка / Самовывоз / К столу» теперь под каруселью, на месте поиска */
+.mt-modes {
+  padding-top: 8px;
 }
-.drinks--fast .drinks__item,
-.drinks--fast .drinks__pic {
-  transition-duration: 0.12s;
+.mt-modes .modes {
+  margin-top: 0;
+  background: var(--cream);
+  box-shadow: none;
+}
+.mt-modes .modes button {
+  min-height: 36px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.mt-modes .modes button[aria-pressed='true'] {
+  background: var(--berry);
+  color: #fff;
+}
+.mt-modes .table-chip {
+  margin-top: 0;
+  background: var(--berry);
+  color: #fff;
+}
+.mt-modes .table-chip button {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
 }
