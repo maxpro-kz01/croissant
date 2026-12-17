@@ -12,6 +12,7 @@ import { LikeButton } from '../components/LikeButton';
 import { useFeedback } from '../feedback';
 import { ItemSheet } from './ItemSheet';
 import { PromoSlider } from '../components/PromoSlider';
+import { DrinkCarousel } from '../components/DrinkCarousel';
 
 export function MenuPage() {
   const t = useT();
@@ -140,6 +141,7 @@ export function MenuPage() {
         )}
 
         {!q && data && <PromoSlider items={data.categories.flatMap((c) => c.items)} onOpen={setItem} />}
+        {!q && data && <DrinkCarousel categories={data.categories} onOpen={setItem} />}
       </main>
 
       {data && (
