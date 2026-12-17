@@ -2134,3 +2134,7 @@ button.item__plus:active {
     transition: none;
   }
 }
+.drinks--fast .drinks__item,
+.drinks--fast .drinks__pic {
+  transition-duration: 0.12s;
+}

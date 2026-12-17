@@ -31,7 +31,10 @@ export function DrinkCarousel({ categories, onOpen }: { categories: Category[]; 
   const [idx, setIdx] = useState(0);
   const [hold, setHold] = useState(false);
   const rest = useRef(0); // до какого момента автопрокрутка стоит после касания гостя
-  const start = useRef<{ x: number; moved: boolean } | null>(null);
+  const start = useRef<{ x: number; moved: boolean; t: number; last: number } | null>(null);
+  const timer = useRef(0);
+  const [fast, setFast] = useState(false);
+  useEffect(() => () => window.clearInterval(timer.current), []);
   const reduced = useMemo(() => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, []);
 
   const n = drinks.length;
@@ -64,26 +67,43 @@ export function DrinkCarousel({ categories, onOpen }: { categories: Category[]; 
     addLine(line);
   };
 
+  // Сильный свайп листает сразу много напитков подряд и быстро: чем длиннее и резче мазок, тем дальше.
+  const run = (dir: number, steps: number) => {
+    window.clearInterval(timer.current);
+    setFast(true);
+    let left = steps;
+    timer.current = window.setInterval(() => {
+      go(dir);
+      if (--left <= 0) {
+        window.clearInterval(timer.current);
+        window.setTimeout(() => setFast(false), 250);
+      }
+    }, 85);
+  };
+
   const onDown = (e: React.PointerEvent) => {
-    start.current = { x: e.clientX, moved: false };
+    start.current = { x: e.clientX, moved: false, t: Date.now(), last: e.clientX };
     setHold(true);
   };
   const onMove = (e: React.PointerEvent) => {
     const s = start.current;
-    if (!s || s.moved) return;
-    const dx = e.clientX - s.x;
-    if (Math.abs(dx) > 32) {
-      s.moved = true;
-      go(dx < 0 ? 1 : -1);
-    }
+    if (!s) return;
+    s.last = e.clientX;
+    if (Math.abs(e.clientX - s.x) > 10) s.moved = true;
   };
   const onUp = () => {
     setHold(false);
+    const s = start.current;
+    if (s?.moved) {
+      const dx = s.last - s.x;
+      const v = Math.abs(dx) / Math.max(Date.now() - s.t, 30); // px/мс
+      if (Math.abs(dx) > 24) run(dx < 0 ? 1 : -1, Math.min(30, Math.max(1, Math.round(Math.abs(dx) / 50 + v * 8))));
+    }
     window.setTimeout(() => (start.current = null), 0);
   };
 
   return (
-    <section className="drinks" aria-label={lang === 'kk' ? 'Бар мәзірі' : 'Барное меню'}>
+    <section className={`drinks ${fast ? 'drinks--fast' : ''}`} aria-label={lang === 'kk' ? 'Бар мәзірі' : 'Барное меню'}>
       <div className="drinks__stage" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onPointerLeave={onUp}>
         {drinks.map((d, i) => {
           const o = offset(i);
