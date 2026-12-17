@@ -105,6 +105,25 @@ export function MenuPage() {
           <PromoVideo />
           <h1 className="sr">Croissant</h1>
 
+          {tableCode ? (
+            <div className="table-chip">
+              {t('table.n', { n: tableNumber ?? '' })}
+              <button onClick={() => setTable(null, null)}>{t('table.not_here')}</button>
+            </div>
+          ) : (
+            modes.length > 1 && (
+              <>
+                <div className="modes" role="group" aria-label={t('checkout.when')}>
+                  {modes.map((m) => (
+                    <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)}>
+                      {t(`mode.${m}`)}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )
+          )}
+
           {data && !data.is_open && (
             <p className="notice">{t('closed', { open: data.settings.hours.open, close: data.settings.hours.close })}</p>
           )}
@@ -128,24 +147,6 @@ export function MenuPage() {
       {data && (
         <div className="menu-top" style={{ marginTop: 14 }}>
           <div className="wrap">
-            <div className="mt-modes">
-              {tableCode ? (
-                <div className="table-chip">
-                  {t('table.n', { n: tableNumber ?? '' })}
-                  <button onClick={() => setTable(null, null)}>{t('table.not_here')}</button>
-                </div>
-              ) : (
-                modes.length > 1 && (
-                  <div className="modes" role="group" aria-label={t('checkout.when')}>
-                    {modes.map((m) => (
-                      <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)}>
-                        {t(`mode.${m}`)}
-                      </button>
-                    ))}
-                  </div>
-                )
-              )}
-            </div>
             <nav className="chips" aria-label="Categories">
               {data.categories.map((c) => (
                 <button
