@@ -2155,3 +2155,8 @@ button.item__plus:active {
   background: rgba(255, 255, 255, 0.2);
   color: #fff;
 }
+
+/* Фото в карточке блюда: на всю ширину шторки, без сдвига влево при ограничении высоты */
+.item-hero {
+  width: calc(100% + 40px);
+}

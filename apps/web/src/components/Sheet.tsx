@@ -30,7 +30,10 @@ export function Sheet({ open, onClose, title, children, footer }: Props) {
   useEffect(() => {
     if (!open) return;
     let closedByBack = false;
-    window.history.pushState({ ...(window.history.state ?? {}), sheet: true }, '');
+    // Адрес с «#o»: встроенные браузеры (Instagram, WhatsApp) не считают запись без смены адреса
+    // и при «Назад» выходят с сайта. Запись с другим адресом считают всегда.
+    const { pathname, search } = window.location;
+    window.history.pushState({ ...(window.history.state ?? {}), sheet: true }, '', `${pathname}${search}#o`);
     const onPop = () => {
       closedByBack = true;
       onCloseRef.current();
